@@ -1,0 +1,30 @@
+# Local configuration and secrets
+config.json
+uin-uid.json
+js/ws_token.txt
+bridge/config.json
+gui/fish-audio.json
+gui/fish-audio.key
+voice-tools/voice/gui-settings.snapshot.json
+
+# Runtime state, logs, and caches
+js/boot.log
+js/engine.log
+bridge/media-state.json
+bridge/inbox/*
+!bridge/inbox/.gitkeep
+bridge/keep/*
+!bridge/keep/.gitkeep
+bridge/logs/*
+!bridge/logs/.gitkeep
+bridge/state/*
+!bridge/state/.gitkeep
+gui/clean-cache-state.json
+
+# Bundled Node.js runtime (kept out of git; see README.md or Release zip)
+runtime/
+
+# Temporary / backup files
+*.tmp
+*.bak
+*.log
