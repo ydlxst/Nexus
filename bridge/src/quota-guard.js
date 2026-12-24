@@ -2,21 +2,15 @@
 
 const fs = require('fs');
 const path = require('path');
+const cs = require('./chatstate');
 
-const STATE_DIR = path.resolve(__dirname, '..', 'state');
+const BRIDGE_DIR = path.resolve(__dirname, '..');
+const CONFIG_FILE = path.join(BRIDGE_DIR, 'config.json');
+const STATE_DIR = path.join(BRIDGE_DIR, 'state');
 const FILE = path.join(STATE_DIR, 'quota-guard.json');
-const CONFIG_FILE = path.resolve(__dirname, '..', 'config.json');
 
-function readOwnerLabel() {
-  try {
-    const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8').replace(/^\uFEFF/, ''));
-    const list = [];
-    if (cfg && cfg.ownerUin != null && String(cfg.ownerUin).trim() !== '') list.push(String(cfg.ownerUin).trim());
-    if (cfg && Array.isArray(cfg.ownerUins)) {
-      for (const x of cfg.ownerUins) { const v = String(x == null ? '' : x).trim(); if (v && !list.includes(v)) list.push(v); }
-    }
-    return list.length ? 'owner ' + list.join(',') : 'configured owner';
-  } catch (_) { return 'configured owner'; }
+function readBridgeConfigRaw() {
+  try { return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8').replace(/^\uFEFF/, '')); } catch (_) { return {}; }
 }
 
 function readState() {
@@ -39,7 +33,7 @@ function nextMondayReset(now) {
   const d = new Date(now + off);
   const day = d.getUTCDay();
   let add = (8 - day) % 7;
-  let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add, 0, 0, 0) - off;
+  let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add, 11, 21, 0) - off;
   if (t <= now) t += 7 * 86400 * 1000;
   return t;
 }
@@ -74,14 +68,21 @@ function printStatus() {
   const g = readState();
   console.log('quota-guard file: ' + FILE + (exists ? '' : ' (not found)'));
   if (exists && g == null) console.log('state file is unreadable or invalid JSON -> treated as OFF');
+  const rawCfg = readBridgeConfigRaw();
+  const owners = Array.from(cs.configuredOwnerUins(rawCfg));
+  const ownerDesc = owners.length ? owners.join(', ') : '(ownerUin not configured)';
+  const pStatus = cs.persistentOwnerOnlyStatus(rawCfg);
   if (isActive(g, now)) {
-    console.log('quota guard: ON (only ' + readOwnerLabel() + ' private chats are forwarded; all groups and other private chats are blocked)');
+    console.log('quota guard: ON (only owner ' + ownerDesc + ' private chats are forwarded; all groups and other private chats are blocked)');
     console.log('until: ' + fmt(g.until) + ', remaining ' + human(g.until - now));
   } else {
     let why = 'off';
     if (g && g.ownerOnly === true && typeof g.until === 'number' && now >= g.until) why = 'expired at ' + fmt(g.until);
     else if (g && g.ownerOnly === true) why = 'until missing or invalid -> treated as OFF';
-    console.log('quota guard: OFF (' + why + '), forwarding works as usual');
+    console.log('quota guard: OFF (' + why + '), ' + (pStatus.active ? 'persistent ownerOnly in config.json is ON' : 'forwarding works as usual'));
+  }
+  if (pStatus.configured) {
+    console.log('persistent ownerOnly (config.json): ' + (pStatus.active ? 'ON (owner ' + ownerDesc + ')' : 'ENABLED but INACTIVE (ownerUin missing or example placeholder)'));
   }
   if (g && typeof g === 'object' && g.percent != null) console.log('percent at switch: ' + g.percent);
 }

@@ -28,8 +28,8 @@ function readConfig() {
     engineWsUrl: String(raw.engineWsUrl || 'ws://127.0.0.1:3902/').trim() || 'ws://127.0.0.1:3902/',
     wsTokenFile: String(raw.wsTokenFile || DEFAULT_TOKEN_FILE).trim() || DEFAULT_TOKEN_FILE,
     sendMinIntervalMs: Number.isFinite(min) && min >= 0 ? min : DEFAULT_MIN_INTERVAL_MS,
-    selfUin: String(raw.selfUin || raw.self_uin || '').trim(),
-    groupKeywords: Array.isArray(raw.groupKeywords) ? raw.groupKeywords.map((k) => String(k || '').trim()).filter(Boolean) : [],
+    selfUin: String(raw.selfUin || raw.self_uin || '10001').trim(),
+    groupKeywords: Array.isArray(raw.groupKeywords) ? raw.groupKeywords.map((k) => String(k || '').trim()).filter(Boolean) : ['助手'],
     quoteMode: raw.quoteMode === 'segment' ? 'segment' : 'text',
     atMode: raw.atMode === 'segment' ? 'segment' : 'text',
     staleCheckScope: raw.staleCheckScope === 'all' ? 'all' : 'related',
@@ -59,7 +59,7 @@ function readToken(cfg) {
 
 function usage(code) {
   process.stderr.write(
-    'usage: node send-private.js <user_id> <message>\n' +
+    'usage: node send-private.js [user_id] <message>  (omit user_id / --to to default to config ownerUin)\n' +
     '   or: node send-private.js [--to <qq> | --group <group_id>] [--file <utf8.txt>] [--image <path>]... [--sticker <path>]... [--as-sticker] [--dry-run] [--min-interval <ms>]\n' +
     '         [--reply-to-msg <id>] [--client-id <key>] [--bubble <text>]... [--split] [--quote <id>] [--at <qq>] [--force] [message...]\n' +
     '         [--voice <tencent-silk-path>] [--duration <sec>] [--wave <15 ints, comma separated>]  (voice first, then --bubble / message as text)\n' +
@@ -512,6 +512,48 @@ function handledWrite(type, target, through, by) {
   return key;
 }
 
+function resolveTarget(a, newStyle, cfgRaw) {
+  let targetType = 'private';
+  let target = '';
+  let text = '';
+  let usedDefaultOwner = false;
+  if (!newStyle) {
+    const first = String(a.words[0] || '').trim();
+    if (/^\d+$/.test(first)) {
+      target = first;
+      text = a.words.slice(1).join(' ').trim();
+    } else {
+      const owner = cs.primaryOwnerUin(cfgRaw);
+      if (!owner) return { targetType: 'private', target: '', text: a.words.join(' ').trim(), usedDefaultOwner: true, error: 'owner_uin_missing' };
+      target = owner;
+      text = a.words.join(' ').trim();
+      usedDefaultOwner = true;
+    }
+  } else {
+    if (a.group) {
+      targetType = 'group';
+      target = a.group;
+      text = a.words.join(' ').trim();
+    } else if (a.to) {
+      target = a.to;
+      text = a.words.join(' ').trim();
+    } else {
+      const first = String(a.words[0] || '').trim();
+      if (/^\d{5,15}$/.test(first)) {
+        target = first;
+        text = a.words.slice(1).join(' ').trim();
+      } else {
+        const owner = cs.primaryOwnerUin(cfgRaw);
+        if (!owner) return { targetType: 'private', target: '', text: a.words.join(' ').trim(), usedDefaultOwner: true, error: 'owner_uin_missing' };
+        target = owner;
+        text = a.words.join(' ').trim();
+        usedDefaultOwner = true;
+      }
+    }
+  }
+  return { targetType, target, text, usedDefaultOwner, error: '' };
+}
+
 async function main(argv) {
   const args = argv.slice(2);
   if (!args.length) usage(1);
@@ -522,24 +564,16 @@ async function main(argv) {
   if (a.quoteMode === 'text' || a.quoteMode === 'segment') cfg.quoteMode = a.quoteMode;
   if (a.atMode === 'text' || a.atMode === 'segment') cfg.atMode = a.atMode;
 
-  let targetType = 'private';
-  let target = '';
-  let text = '';
-  if (!newStyle) {
-    target = String(a.words[0] || '').trim();
-    text = a.words.slice(1).join(' ').trim();
-  } else {
-    if (a.group) { targetType = 'group'; target = a.group; }
-    else target = a.to || String(a.words[0] || '').trim();
-    const rest = a.to || a.group ? a.words : a.words.slice(a.to ? 0 : 1);
-    text = rest.join(' ').trim();
-    if (a.file) {
-      try {
-        text = fs.readFileSync(a.file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim();
-      } catch (err) {
-        printResult(0, null, 'file_unreadable');
-        process.exit(1);
-      }
+  const resolved = resolveTarget(a, newStyle, cfg.raw);
+  let targetType = resolved.targetType;
+  let target = resolved.target;
+  let text = resolved.text;
+  if (newStyle && a.file) {
+    try {
+      text = fs.readFileSync(a.file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim();
+    } catch (err) {
+      printResult(0, null, 'file_unreadable');
+      process.exit(1);
     }
   }
 
@@ -561,6 +595,11 @@ async function main(argv) {
     exitWith(st === S.SUCCEEDED ? 0 : 1);
   }
 
+  if (resolved.error === 'owner_uin_missing') {
+    process.stderr.write('error: no target QQ specified and ownerUin is not configured (or still example placeholder ' + cs.EXAMPLE_OWNER_UIN + ') in bridge/config.json; pass --to <qq> or set ownerUin\n');
+    printResult(0, null, 'owner_uin_missing');
+    process.exit(1);
+  }
   if (!target || !/^\d+$/.test(target)) usage(1);
 
   if (a.recent && args.includes('--from-engine')) {
@@ -826,13 +865,13 @@ async function selftest() {
   t('unfinished conj', cs.looksUnfinished('然后'));
   t('finished', !cs.looksUnfinished('好的。'));
   const list = [
-    { id: '1', seq: 1, t: 1000, uid: '10', self: false, text: 'hi bot' },
+    { id: '1', seq: 1, t: 1000, uid: '10', self: false, text: 'hi 助手' },
     { id: '2', seq: 2, t: 2000, uid: '99', self: true, text: '在' },
     { id: '3', seq: 3, t: 3000, uid: '20', self: false, text: 'unrelated' },
     { id: '4', seq: 4, t: 4000, uid: '10', self: false, text: '还有' },
     { id: '5', seq: 5, t: 5000, uid: '30', self: false, text: 'x', reply_to: '2' },
   ];
-  const g = staleFilter(list, '1', { type: 'group', scope: 'related', selfUin: '99', keywords: ['bot'] });
+  const g = staleFilter(list, '1', { type: 'group', scope: 'related', selfUin: '99', keywords: ['助手'] });
   t('stale related', g.found && g.fresh.map((x) => x.id).join() === '4,5');
   const g2 = staleFilter(list, '1', { type: 'group', scope: 'all', selfUin: '99', keywords: [] });
   t('stale all', g2.fresh.map((x) => x.id).join() === '3,4,5');
@@ -865,6 +904,24 @@ async function selftest() {
   const bl = buildMessage('', { images: ['/tmp/a.png'] });
   t('legacy string image', bl.message[0].data.sub_type === undefined && bl.message[0].data.file === path.resolve('/tmp/a.png'));
   t('caps default', cs.capabilities({}).at === true && cs.capabilities({ capabilities: { at: false } }).at === false);
+  const rtExplicit = resolveTarget(parseArgs(['--to', '222333', 'hello']), true, { ownerUin: 999888 });
+  t('target explicit --to', rtExplicit.target === '222333' && rtExplicit.text === 'hello' && !rtExplicit.usedDefaultOwner);
+  const rtGroup = resolveTarget(parseArgs(['--group', '555666', 'hi']), true, { ownerUin: 999888 });
+  t('target explicit --group', rtGroup.targetType === 'group' && rtGroup.target === '555666' && rtGroup.text === 'hi');
+  const rtDefaultNew = resolveTarget(parseArgs(['--dry-run', 'hello', 'owner']), true, { ownerUin: 999888 });
+  t('target default owner newStyle', rtDefaultNew.target === '999888' && rtDefaultNew.text === 'hello owner' && rtDefaultNew.usedDefaultOwner && !rtDefaultNew.error);
+  const rtDefaultPos = resolveTarget(parseArgs(['hello', 'owner']), false, { ownerUin: '999888' });
+  t('target default owner positional', rtDefaultPos.target === '999888' && rtDefaultPos.text === 'hello owner' && rtDefaultPos.usedDefaultOwner && !rtDefaultPos.error);
+  const rtMissing = resolveTarget(parseArgs(['--dry-run', 'hello']), true, {});
+  t('target missing owner fails', rtMissing.error === 'owner_uin_missing' && rtMissing.target === '');
+  const rtPlaceholder = resolveTarget(parseArgs(['--dry-run', 'hello']), true, { ownerUin: 10002 });
+  t('target placeholder owner fails', rtPlaceholder.error === 'owner_uin_missing' && rtPlaceholder.target === '');
+  const poOff = cs.persistentOwnerOnlyStatus({ ownerUin: 999888 });
+  t('persistent ownerOnly default off', !poOff.configured && !poOff.active);
+  const poMissing = cs.persistentOwnerOnlyStatus({ ownerOnly: true, ownerUin: 10002 });
+  t('persistent ownerOnly placeholder safe skip', poMissing.configured && !poMissing.active && poMissing.reason === 'missing_owner_uin');
+  const poOn = cs.persistentOwnerOnlyStatus({ ownerOnly: true, ownerUin: 999888 });
+  t('persistent ownerOnly active', poOn.configured && poOn.active && cs.isOwner('999888', { ownerUin: 999888 }) && !cs.isOwner('111222', { ownerUin: 999888 }));
   process.stdout.write(fail ? 'selftest FAILED ' + fail + '\n' : 'selftest ok\n');
   return !fail;
 }
@@ -873,4 +930,4 @@ if (require.main === module) {
   main(process.argv);
 }
 
-module.exports = { groupLimitCheck, ownerMark, staleFilter, buildMessage, overallStatus, mayHaveSent, normEntry, splitBubbles: cs.splitBubbles };
+module.exports = { groupLimitCheck, ownerMark, staleFilter, buildMessage, overallStatus, mayHaveSent, normEntry, resolveTarget, splitBubbles: cs.splitBubbles };

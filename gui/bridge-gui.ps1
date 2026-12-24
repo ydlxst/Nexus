@@ -1,6 +1,6 @@
-﻿<#
+<#
   bridge-gui.ps1 - 连通桥（Bridge）按需拉起的设置面板（PowerShell 5.1 + WPF），由 bridge-tray.exe 托盘程序打开
-  入口：C:\Nexus\gui.cmd
+  入口：D:\Nexus\gui.cmd
   只读写 bridge\config.json、bridge\state\quota-guard.json，并只操作 bridge.js 进程；
   不修改 bridge\src\*.js，不重启、不结束 QQ，不调用 start.cmd / start.ps1。
   关闭窗口 = 直接退出 powershell.exe，释放界面内存；托盘常驻由 bridge-tray.exe 负责。
@@ -215,11 +215,7 @@ function Get-QuotaStatus {
   $active = $ownerOnly -and ($null -ne $until) -and ($now -lt $until)
   if (-not $exists) { $detail = '状态文件不存在，视为关闭' }
   elseif ($bad) { $detail = '状态文件无法解析，视为关闭' }
-  elseif ($active) {
-    $ownerDisp = ''
-    try { $c = Read-JsonFile $script:ConfigPath; $ou = Get-Prop $c 'ownerUin' ''; if ($ou) { $ownerDisp = ' ' + [string]$ou } } catch {}
-    $detail = ('仅转发本人' + $ownerDisp + ' 的私聊；所有群聊和其他私聊都被拦截')
-  }
+  elseif ($active) { $detail = '仅转发本人 10002 的私聊；所有群聊和其他私聊都被拦截' }
   elseif ($ownerOnly -and $null -ne $until -and $now -ge $until) { $detail = '已到期，视为关闭' }
   else { $detail = '正常转发（仍受暂停规则约束）' }
   $untilText = '—'
@@ -866,6 +862,19 @@ function Invoke-QuotaGuard([string]$Action) {
         <StackPanel>
           <TextBlock Text="一键开关" Style="{StaticResource H1}"/>
           <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Text="本人 QQ 与常驻仅限本人" Style="{StaticResource CardTitle}"/>
+              <StackPanel Orientation="Horizontal" Margin="0,2,0,6">
+                <TextBlock Text="本人 QQ 号（ownerUin）" Style="{StaticResource Label}" Width="150"/>
+                <TextBox x:Name="TxtOwnerUin" Width="220" Margin="0,0,10,0"/>
+                <Button x:Name="BtnOwnerSave" Content="保存本人设置" Style="{StaticResource Primary}" Margin="0"/>
+              </StackPanel>
+              <TextBlock x:Name="TxtOwnerHint" Style="{StaticResource Muted}" Margin="0,0,0,8" Text="用于本人身份识别、仅限本人过滤与私聊默认回复目标；请填写本人 QQ 号，勿留示例值 10002。"/>
+              <CheckBox x:Name="ChkOwnerOnly" Content="常驻仅限本人（ownerOnly：长期仅转发本人私聊，屏蔽群聊与其他私聊，不会到期自动关闭）"/>
+              <TextBlock Style="{StaticResource Muted}" Margin="22,4,0,0" Text="与下方「临时额度保护」相互独立：改动后桥自动热生效，不用重启；若本人 QQ 未填写或仍为示例 10002，将跳过过滤并记警告日志。"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
                 <Button x:Name="BtnQuotaOn" Content="开启额度保护" Style="{StaticResource Primary}" Margin="0,0,0,8" MinWidth="120"/>
@@ -878,7 +887,7 @@ function Invoke-QuotaGuard([string]$Action) {
                   <TextBlock x:Name="TxtQuota2" Text="—" FontSize="16" FontWeight="SemiBold"/>
                 </StackPanel>
                 <TextBlock x:Name="TxtQuota2Detail" Style="{StaticResource Muted}" Margin="0,6,0,0" Text=""/>
-                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="直接调用 quota-guard.js，与 quota-guard.cmd 行为一致；开启后默认截止到下一个周一 00:00（UTC+8）。改动后桥自动生效，不用重启。"/>
+                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="直接调用 quota-guard.js，与 quota-guard.cmd 行为一致；开启后默认截止到下一个周一 11:21（UTC+8）。改动后桥自动生效，不用重启。"/>
               </StackPanel>
             </DockPanel>
           </Border>
@@ -1096,7 +1105,7 @@ function Invoke-QuotaGuard([string]$Action) {
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Text="快速试听" Style="{StaticResource CardTitle}"/>
-              <TextBox x:Name="TxtFishPreviewText" MinHeight="30" Text="你好，这是一段语音试听测试。" MaxLength="200"/>
+              <TextBox x:Name="TxtFishPreviewText" MinHeight="30" Text="你好，我是助手，很高兴见到你。" MaxLength="200"/>
               <WrapPanel Margin="0,10,0,0">
                 <Button x:Name="BtnFishPreview" Content="合成并试听" Style="{StaticResource Primary}" Margin="0,0,8,6"/>
                 <Button x:Name="BtnFishPreviewStop" Content="停止播放" Margin="0,0,8,6"/>
@@ -1124,6 +1133,7 @@ foreach ($n in @('SideBridge','SideQuota','StatusClock','StatusBar',
   'DotEngine','TxtEngineState','TxtEngineAddr','TxtEngineOnline',
   'DotQuota','TxtQuotaState','TxtQuotaMode','TxtQuotaUntil',
   'DotPending','TxtPending','TxtUpdated',
+  'TxtOwnerUin','TxtOwnerHint','ChkOwnerOnly','BtnOwnerSave',
   'BtnQuotaOn','BtnQuotaOff','DotQuota2','TxtQuota2','TxtQuota2Detail',
   'ChkPauseAll','CmbPauseMode','ChkSticker','ChkSlang','ChkSlangMine','ChkAutoClean','TxtAutoClean','BtnSwitchSave','BtnSwitchReload',
   'LstGroups','TxtGroupNew','BtnGroupAdd','BtnGroupDel','LstPrivs','TxtPrivNew','BtnPrivAdd','BtnPrivDel',
@@ -1185,16 +1195,24 @@ function Update-Status {
       $ui.TxtEngineOnline.Text = 'QQ 在线：—'
     }
     $q = $s.Quota
+    $po = Get-OwnerOnlyStatus
     if ($q.Active) {
       $ui.DotQuota.Fill = $brush.Orange; $ui.TxtQuotaState.Text = '已开启'
       $ui.TxtQuotaMode.Text = '模式：仅本人私聊'
       $ui.DotQuota2.Fill = $brush.Orange; $ui.TxtQuota2.Text = '额度保护：已开启（仅本人私聊）'
       $ui.SideQuota.Text = '额度保护：已开启'; $ui.SideQuota.Foreground = $brush.Orange
     } else {
-      $ui.DotQuota.Fill = $brush.Green; $ui.TxtQuotaState.Text = '已关闭'
-      $ui.TxtQuotaMode.Text = '模式：正常转发'
-      $ui.DotQuota2.Fill = $brush.Green; $ui.TxtQuota2.Text = '额度保护：已关闭'
-      $ui.SideQuota.Text = '额度保护：已关闭'; $ui.SideQuota.Foreground = $brush.Green
+      if ($po.Active) {
+        $ui.DotQuota.Fill = $brush.Orange; $ui.TxtQuotaState.Text = '常驻仅限本人'
+        $ui.TxtQuotaMode.Text = '模式：常驻仅限本人（config.json）'
+        $ui.DotQuota2.Fill = $brush.Green; $ui.TxtQuota2.Text = '临时额度保护：已关闭（常驻仅限本人生效中）'
+        $ui.SideQuota.Text = '仅限本人：常驻开启'; $ui.SideQuota.Foreground = $brush.Orange
+      } else {
+        $ui.DotQuota.Fill = $brush.Green; $ui.TxtQuotaState.Text = '已关闭'
+        $ui.TxtQuotaMode.Text = '模式：正常转发'
+        $ui.DotQuota2.Fill = $brush.Green; $ui.TxtQuota2.Text = '额度保护：已关闭'
+        $ui.SideQuota.Text = '额度保护：已关闭'; $ui.SideQuota.Foreground = $brush.Green
+      }
     }
     $ui.TxtQuotaUntil.Text = '截止时间：' + $(if ($q.Active) { $q.UntilText } else { '—' })
     $ui.TxtQuota2Detail.Text = $q.Detail + $(if ($q.Active) { '；截止 ' + $q.UntilText } else { '' })
@@ -1210,7 +1228,7 @@ function Update-Status {
 # ------------------------------------------------------------------ 配置加载
 $script:PauseModes = @(
   @{ Key = 'both'; Text = '双向：暂停推送和发送（both）' },
-  @{ Key = 'push'; Text = '只暂停推送：收到的消息不转发给 Webhook（push）' },
+  @{ Key = 'push'; Text = '只暂停推送：收到的消息不转给助手（push）' },
   @{ Key = 'send'; Text = '只暂停发送：不向 QQ 发出消息（send）' }
 )
 $ui.CmbPauseMode.Items.Clear()
@@ -1221,10 +1239,63 @@ function Read-BridgeConfig {
   return (Read-JsonFile $script:ConfigPath)
 }
 
+function Get-OwnerOnlyStatus {
+  $res = [pscustomobject]@{ Configured = $false; Active = $false; OwnerUin = ""; IsExample = $false }
+  try {
+    if (Test-Path -LiteralPath $script:ConfigPath) {
+      $c = Read-JsonFile $script:ConfigPath
+      $u = ([string](Get-Prop $c 'ownerUin' '')).Trim()
+      $isEx = ($u -eq '10002')
+      $valid = ($u -match '^d+$') -and ($u -ne '0') -and (-not $isEx)
+      if (-not $valid) {
+        $arr = @(Get-Prop $c 'ownerUins' @())
+        foreach ($x in $arr) {
+          $xs = ([string]$x).Trim()
+          if (($xs -match '^d+$') -and ($xs -ne '0') -and ($xs -ne '10002')) { $valid = $true; break }
+        }
+      }
+      $cfg = ((Get-Prop $c 'ownerOnly' $false) -eq $true)
+      $res = [pscustomobject]@{ Configured = $cfg; Active = ($cfg -and $valid); OwnerUin = $u; IsExample = $isEx }
+    }
+  } catch {}
+  return $res
+}
+
+function Update-OwnerHint([string]$Uin, [bool]$OwnerOnly) {
+  $t = $Uin.Trim()
+  if ($t -eq '' -or $t -eq '0' -or $t -eq '10002') {
+    $ui.TxtOwnerHint.Text = $(if ($OwnerOnly) { '提醒：当前未填写有效本人 QQ（或仍为示例 10002），常驻仅限本人不会生效，且默认回复目标会报错。' } else { '提醒：请填写本人 QQ 号，勿留示例值 10002；填写后私聊发送不指定目标时默认发给本人。' })
+    $ui.TxtOwnerHint.Foreground = $brush.Orange
+  } else {
+    $ui.TxtOwnerHint.Text = "已配置本人 QQ：$t（私聊发送不指定目标时默认发给该号，且作为仅限本人白名单）。"
+    $ui.TxtOwnerHint.Foreground = $brush.Muted
+  }
+}
+
+function Save-OwnerSettings {
+  $u = $ui.TxtOwnerUin.Text.Trim()
+  if ($u -ne '' -and $u -notmatch '^d{5,15}$') { throw "本人 QQ 号必须是 5~15 位纯数字（或留空）" }
+  $c = Read-BridgeConfig
+  $orig = Get-Prop $c 'ownerUin' $null
+  $val = ''
+  if ($u -ne '') {
+    if ($orig -is [string]) { $val = $u } else { $val = [long]$u }
+  }
+  $on = [bool]$ui.ChkOwnerOnly.IsChecked
+  $patch = [ordered]@{ ownerUin = $val; ownerOnly = $on }
+  Save-JsonPatch $script:ConfigPath $patch
+  Update-OwnerHint $u $on
+}
+
 function Load-Switches {
   $script:Loading = $true
   try {
     $c = Read-BridgeConfig
+    $ownerStr = ([string](Get-Prop $c 'ownerUin' '')).Trim()
+    $ownerOn = ((Get-Prop $c 'ownerOnly' $false) -eq $true)
+    $ui.TxtOwnerUin.Text = $ownerStr
+    $ui.ChkOwnerOnly.IsChecked = $ownerOn
+    Update-OwnerHint $ownerStr $ownerOn
     $p = Get-Prop $c 'pause' $null
     $ui.ChkPauseAll.IsChecked = ((Get-Prop $p 'all' $false) -eq $true)
     $mode = [string](Get-Prop $p 'mode' 'both')
@@ -1334,6 +1405,7 @@ function Save-Switches {
     slangLearningEnabled = [bool]$ui.ChkSlang.IsChecked
     slangAutoMine = [bool]$ui.ChkSlangMine.IsChecked
   }
+  Save-OwnerSettings
   Save-JsonPatch $script:ConfigPath $patch
   Save-AutoClean
 }
@@ -1446,10 +1518,11 @@ $script:FishKeyPath   = Join-Path $script:GuiDir 'fish-audio.key'
 $script:FishTempDir   = Join-Path ([System.IO.Path]::GetTempPath()) ('nexus-fish-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $script:FishDefaultBase  = 'https://api.fish.audio'
 $script:FishDefaultModel = 's3-pro-free'
+$script:FishNexusId     = '26ad841d525e463a86c16a9ac0e9593c'
 $script:FishModels    = @('s3-pro-free', 's3-pro', 's2.1-pro-free', 's2.1-pro', 's2-pro', 'drama-3', 's1')
 $script:FishFormats   = @('mp3', 'wav', 'opus', 'pcm')
 $script:FishVoices    = New-Object System.Collections.ObjectModel.ObservableCollection[object]
-$script:FishActiveId  = ''
+$script:FishActiveId  = $script:FishNexusId
 $script:FishJob       = $null
 $script:FishPlayer    = $null
 $script:FishKeyTail   = ''
@@ -1709,7 +1782,9 @@ function Load-FishSettings {
       if ($id -and -not (@($script:FishVoices | ForEach-Object { $_.Id }) -contains $id)) { $script:FishVoices.Add((New-FishVoiceItem $id ([string](Get-Prop $v 'name' '')))) }
     }
   }
-
+  if (-not (@($script:FishVoices | ForEach-Object { $_.Id }) -contains $script:FishNexusId) -and -not $cfg) {
+    $script:FishVoices.Add((New-FishVoiceItem $script:FishNexusId '助手'))
+  }
   $act = [string](Get-Prop $cfg 'activeVoiceId' '')
   if (-not $act) { $act = if ($script:FishVoices.Count -gt 0) { $script:FishVoices[0].Id } else { '' } }
   $script:FishActiveId = $act
@@ -1991,8 +2066,17 @@ $ui.BtnQuotaOff.Add_Click({
   } catch { Set-Status ("关闭额度保护失败：" + $_.Exception.Message) 'err' }
 })
 
+$ui.BtnOwnerSave.Add_Click({
+  try {
+    Save-OwnerSettings; Load-Switches; Update-Status
+    $u = $ui.TxtOwnerUin.Text.Trim()
+    if ([bool]$ui.ChkOwnerOnly.IsChecked -and ($u -eq '' -or $u -eq '10002')) { Set-Status '已保存，但本人 QQ 未填写有效号码，常驻仅限本人暂不生效' 'warn' }
+    else { Set-Status '本人设置已保存，桥将自动热生效' 'ok' }
+  } catch { Set-Status ("保存失败：" + $_.Exception.Message) 'err' }
+})
+
 $ui.BtnSwitchSave.Add_Click({
-  try { Save-Switches; Load-Switches; Set-Status '已保存，桥将自动热生效' 'ok' } catch { Set-Status ("保存失败：" + $_.Exception.Message) 'err' }
+  try { Save-Switches; Load-Switches; Update-Status; Set-Status '已保存，桥将自动热生效' 'ok' } catch { Set-Status ("保存失败：" + $_.Exception.Message) 'err' }
 })
 $ui.BtnSwitchReload.Add_Click({ try { Load-Switches; Set-Status '已重新读取配置' } catch { Set-Status $_.Exception.Message 'err' } })
 

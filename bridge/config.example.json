@@ -4,17 +4,17 @@
   "webhookUrl": "",
   "webhookAuthorization": "",
   "selfUin": "10001",
-  "wsTokenFile": "C:\\Nexus\\js\\ws_token.txt",
+  "wsTokenFile": "D:\\Nexus\\js\\ws_token.txt",
   "reconnectInitialMs": 1000,
   "reconnectMaxMs": 30000,
   "webhookTimeoutMs": 10000,
   "lookupTimeoutMs": 3000,
   "mediaMaxBytes": 26214400,
-  "inboxDir": "C:\\Nexus\\bridge\\inbox",
+  "inboxDir": "D:\\Nexus\\bridge\\inbox",
   "inboxMaxAgeMs": 172800000,
   "inboxMaxTotalBytes": 209715200,
-  "keepDir": "C:\\Nexus\\bridge\\keep",
-  "mediaStateFile": "C:\\Nexus\\bridge\\media-state.json",
+  "keepDir": "D:\\Nexus\\bridge\\keep",
+  "mediaStateFile": "D:\\Nexus\\bridge\\media-state.json",
   "sweepIntervalMs": 300000,
   "cleanupExtraDirs": [],
   "eveningSweepHour": 2,
@@ -37,7 +37,7 @@
   "pendingMaxItems": 500,
   "sendMinIntervalMs": 2000,
   "groupKeywords": [
-    "小助手"
+    "助手"
   ],
   "burstMode": "related",
   "groupBurstQuietMs": 4000,
@@ -82,5 +82,6 @@
   },
   "stickerLibraryEnabled": false,
   "slangLearningEnabled": false,
-  "slangAutoMine": true
+  "slangAutoMine": true,
+  "ownerOnly": false
 }

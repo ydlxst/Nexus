@@ -184,14 +184,38 @@ function groupSendLimitCheck(raw, groupId, sends, now) {
 }
 
 const DEFAULT_OWNER_UIN = '';
+const EXAMPLE_OWNER_UIN = '10002';
 
-function ownerUins(raw) {
+function normValidOwnerUin(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s || s === '0' || s === EXAMPLE_OWNER_UIN || !/^\d+$/.test(s)) return '';
+  return s;
+}
+
+function configuredOwnerUins(raw) {
   const set = new Set();
-  const add = (v) => { const s = String(v == null ? '' : v).trim(); if (s && s !== '0' && /^\d+$/.test(s)) set.add(s); };
+  const add = (v) => { const s = normValidOwnerUin(v); if (s) set.add(s); };
   if (raw && raw.ownerUin != null && String(raw.ownerUin).trim() !== '') add(raw.ownerUin);
   if (raw && Array.isArray(raw.ownerUins)) for (const x of raw.ownerUins) add(x);
-  if (!set.size) add(DEFAULT_OWNER_UIN);
   return set;
+}
+
+function primaryOwnerUin(raw) {
+  if (raw && raw.ownerUin != null && String(raw.ownerUin).trim() !== '') {
+    const s = normValidOwnerUin(raw.ownerUin);
+    if (s) return s;
+  }
+  if (raw && Array.isArray(raw.ownerUins)) {
+    for (const x of raw.ownerUins) {
+      const s = normValidOwnerUin(x);
+      if (s) return s;
+    }
+  }
+  return '';
+}
+
+function ownerUins(raw) {
+  return configuredOwnerUins(raw);
 }
 
 function isOwner(id, raw) {
@@ -200,9 +224,23 @@ function isOwner(id, raw) {
   return ownerUins(raw).has(s);
 }
 
+function ownerOnlyEnabled(raw) {
+  return !!(raw && raw.ownerOnly === true);
+}
+
+function persistentOwnerOnlyStatus(raw) {
+  const configured = ownerOnlyEnabled(raw);
+  const owners = Array.from(configuredOwnerUins(raw));
+  if (!configured) return { configured: false, active: false, reason: 'off', owners };
+  if (!owners.length) return { configured: true, active: false, reason: 'missing_owner_uin', owners };
+  return { configured: true, active: true, reason: 'owner_only', owners };
+}
+
 module.exports = {
   BRIDGE_ROOT, INSTALL_ROOT, STATE_DIR, CHATLOG_FILE, SENDS_FILE, HANDLED_FILE, UIN_UID_FILE,
   STATUS, UNFINISHED_RE, DEFAULT_CAPABILITIES, CONTENT_NOTICE, RECALLS_FILE,
-  loadJson, writeJsonAtomic, withLock, groupSendLimitConfig, groupSendLimitCheck, countGroupSent, DEFAULT_OWNER_UIN, ownerUins, isOwner, convKey, capabilities, pauseInfo, looksUnfinished,
+  loadJson, writeJsonAtomic, withLock, groupSendLimitConfig, groupSendLimitCheck, countGroupSent,
+  DEFAULT_OWNER_UIN, EXAMPLE_OWNER_UIN, normValidOwnerUin, configuredOwnerUins, primaryOwnerUin,
+  ownerUins, isOwner, ownerOnlyEnabled, persistentOwnerOnlyStatus, convKey, capabilities, pauseInfo, looksUnfinished,
   bubbleGapMs, splitBubbles, readUinUid, readHandled, readChatlog, readRecalls,
 };

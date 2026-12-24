@@ -11,9 +11,9 @@ const STATE_DIR = path.join(ROOT, 'state');
 const DELIVERED_PATH = path.join(STATE_DIR, 'delivered.json');
 const PENDING_PATH = path.join(STATE_DIR, 'pending.json');
 const SOURCE_NAME = 'whalebridge-forwarder';
-const DEFAULT_SELF_UIN = '';
+const DEFAULT_SELF_UIN = '10001';
 const SELF_CACHE_LIMIT = 200;
-const DEFAULT_GROUP_KEYWORDS = [];
+const DEFAULT_GROUP_KEYWORDS = ['助手'];
 const media = require('./media');
 const cs = require('./chatstate');
 let extrasHook = null;
@@ -36,7 +36,7 @@ let lastFrameAt = 0;
 let idleTimer = null;
 let stopped = false;
 let webhookMissingLogged = false;
-let selfIds = new Set(DEFAULT_SELF_UIN ? [DEFAULT_SELF_UIN] : []);
+let selfIds = new Set([DEFAULT_SELF_UIN]);
 const MEDIA_RETRY_DELAYS_MS = [3000, 15000, 45000];
 let mediaSweepTimer = null;
 let queueTimer = null;
@@ -820,7 +820,8 @@ function markDelivered(ids, ok) {
 
 async function sendNow(item) {
   const cfg = readConfig();
-  if (item && quotaGuardBlocksPayload(item.payload)) return { ok: false, status: 0, error: 'quota guard', guarded: true };
+  const guardWhy = item ? ownerFilterBlocksPayload(item.payload, cfg._raw) : '';
+  if (guardWhy) return { ok: false, status: 0, error: guardWhy, guarded: true, guardReason: guardWhy };
   try {
     applyRecallsToPayload(item.payload);
     if (item.payload && Array.isArray(item.payload.messages) && Array.isArray(item.ids)) {
@@ -862,10 +863,11 @@ async function drainQueue() {
     }
     pending.sort((a, b) => a.createdAt - b.createdAt);
     for (const item of pending.slice()) {
-      if (quotaGuardBlocksPayload(item.payload)) {
+      const pendingGuardWhy = ownerFilterBlocksPayload(item.payload, readConfig()._raw);
+      if (pendingGuardWhy) {
         pending = pending.filter((p) => p !== item);
         savePending();
-        log('INFO', 'quota guard, pending item dropped ' + item.label);
+        log('INFO', pendingGuardWhy + ', pending item dropped ' + item.label);
         continue;
       }
       if (item.nextAt > Date.now()) continue;
@@ -873,7 +875,7 @@ async function drainQueue() {
       if (r.guarded) {
         pending = pending.filter((p) => p !== item);
         savePending();
-        log('INFO', 'quota guard, pending item dropped ' + item.label);
+        log('INFO', (r.guardReason || 'quota guard') + ', pending item dropped ' + item.label);
         continue;
       }
       if (r.ok) {
@@ -902,8 +904,9 @@ async function drainQueue() {
 
 async function postPayload(payload, label, ids) {
   const cfg = readConfig();
-  if (quotaGuardBlocksPayload(payload)) {
-    log('INFO', 'quota guard, not forwarded ' + label);
+  const postGuardWhy = ownerFilterBlocksPayload(payload, cfg._raw);
+  if (postGuardWhy) {
+    log('INFO', postGuardWhy + ', not forwarded ' + label);
     return;
   }
   if (!isHttpUrl(cfg.webhookUrl)) {
@@ -1315,10 +1318,16 @@ async function flushBurst(b) {
   b.flushed = true;
   if (b.timer) { clearTimeout(b.timer); b.timer = null; }
   const recs = b.recs.slice();
-  if (recs.some((r) => quotaGuardBlocksEvent(r.event))) {
+  const burstCfgRaw = readConfig()._raw;
+  let burstGuardWhy = '';
+  for (const r of recs) {
+    burstGuardWhy = ownerFilterBlocksEvent(r.event, burstCfgRaw);
+    if (burstGuardWhy) break;
+  }
+  if (burstGuardWhy) {
     b.flushing = false;
     if (bursts.get(b.key) === b) bursts.delete(b.key);
-    log('INFO', 'quota guard, burst not forwarded burst=' + b.id + ' conv=' + b.convKey + ' count=' + recs.length);
+    log('INFO', burstGuardWhy + ', burst not forwarded burst=' + b.id + ' conv=' + b.convKey + ' count=' + recs.length);
     return;
   }
   const payload = buildBurstPayload(b, recs);
@@ -1438,22 +1447,55 @@ function quotaGuardOn() {
   return !!(g && typeof g === 'object' && g.ownerOnly === true && typeof g.until === 'number' && Date.now() < g.until);
 }
 
+let ownerOnlyWarnKey = '';
+function persistentOwnerOnlyOn(raw) {
+  const st = cs.persistentOwnerOnlyStatus(raw);
+  if (st.configured && !st.active) {
+    const key = String(raw && raw.ownerUin != null ? raw.ownerUin : '') + '|' + (Array.isArray(raw && raw.ownerUins) ? raw.ownerUins.join(',') : '');
+    if (ownerOnlyWarnKey !== key) {
+      ownerOnlyWarnKey = key;
+      log('WARN', 'ownerOnly is enabled in config.json, but ownerUin is missing or still example placeholder (' + cs.EXAMPLE_OWNER_UIN + '); persistent owner-only filter skipped until a valid ownerUin is configured');
+    }
+    return false;
+  }
+  ownerOnlyWarnKey = '';
+  return st.active;
+}
+
+function activeOwnerFilterReason(raw) {
+  if (quotaGuardOn()) return 'quota guard';
+  if (persistentOwnerOnlyOn(raw)) return 'owner only';
+  return '';
+}
+
+function ownerFilterBlocksEvent(event, raw) {
+  const r = raw !== undefined ? raw : readConfig()._raw;
+  const why = activeOwnerFilterReason(r);
+  if (!why) return '';
+  if (!event || event.message_type === 'group') return why;
+  return cs.isOwner(senderIdOf(event), r) ? '' : why;
+}
+
+function ownerFilterBlocksPayload(payload, raw) {
+  if (!payload) return '';
+  const r = raw !== undefined ? raw : readConfig()._raw;
+  const why = activeOwnerFilterReason(r);
+  if (!why) return '';
+  if (payload.message_type === 'group' || (payload.group_id != null && Number(payload.group_id) !== 0)) return why;
+  if (payload.message_type !== 'private') return why;
+  const list = Array.isArray(payload.messages) ? payload.messages : null;
+  if (list && list.length) {
+    return list.every((e) => e && cs.isOwner(e.user_id != null && e.user_id !== '' ? e.user_id : (e.sender && e.sender.user_id), r)) ? '' : why;
+  }
+  return (payload.is_owner === true || cs.isOwner(payload.user_id, r)) ? '' : why;
+}
+
 function quotaGuardBlocksEvent(event) {
-  if (!quotaGuardOn()) return false;
-  if (!event || event.message_type === 'group') return true;
-  return !ownerOf(senderIdOf(event));
+  return !!ownerFilterBlocksEvent(event, readConfig()._raw);
 }
 
 function quotaGuardBlocksPayload(payload) {
-  if (!quotaGuardOn() || !payload) return false;
-  if (payload.message_type === 'group' || (payload.group_id != null && Number(payload.group_id) !== 0)) return true;
-  if (payload.message_type !== 'private') return true;
-  const raw = readConfig()._raw;
-  const list = Array.isArray(payload.messages) ? payload.messages : null;
-  if (list && list.length) {
-    return !list.every((e) => e && cs.isOwner(e.user_id != null && e.user_id !== '' ? e.user_id : (e.sender && e.sender.user_id), raw));
-  }
-  return !(payload.is_owner === true || cs.isOwner(payload.user_id, raw));
+  return !!ownerFilterBlocksPayload(payload, readConfig()._raw);
 }
 
 const NO_PAUSE = Object.freeze({ paused: false, scope: '', mode: 'both', send: false, push: false });
@@ -1471,8 +1513,9 @@ async function gate(event, reason, cfg) {
     log('INFO', 'paused (' + pi.scope + '), not forwarded id=' + msgIdOf(event) + ' conv=' + convKeyOf(event) + ' reason=' + reason);
     return;
   }
-  if (quotaGuardBlocksEvent(event)) {
-    log('INFO', 'quota guard, not forwarded id=' + msgIdOf(event) + ' conv=' + convKeyOf(event) + ' reason=' + reason);
+  const gateGuardWhy = ownerFilterBlocksEvent(event, cfg._raw);
+  if (gateGuardWhy) {
+    log('INFO', gateGuardWhy + ', not forwarded id=' + msgIdOf(event) + ' conv=' + convKeyOf(event) + ' reason=' + reason);
     return;
   }
 
@@ -1752,11 +1795,12 @@ async function sendRecallNotice(id, rc, why) {
   const isGroup = String(rc.chat || '').startsWith('group:');
   const target = String(rc.chat || '').split(':')[1] || '';
   const pi = pauseActive(cfg._raw) ? cs.pauseInfo(cfg._raw, isGroup ? 'group' : 'private', target) : NO_PAUSE;
-  const guardBlocked = quotaGuardOn() && (isGroup || !ownerOf(rc.user_id));
+  const recallFilterWhy = activeOwnerFilterReason(cfg._raw);
+  const guardBlocked = !!recallFilterWhy && (isGroup || !ownerOf(rc.user_id));
   if (pi.push || guardBlocked) {
-    rc.notice = pi.push ? 'skipped_paused' : 'skipped_quota_guard';
+    rc.notice = pi.push ? 'skipped_paused' : (recallFilterWhy === 'owner only' ? 'skipped_owner_only' : 'skipped_quota_guard');
     saveRecallsNow();
-    log('INFO', 'recall notice skipped (' + (pi.push ? 'paused ' + pi.scope : 'quota guard') + ') id=' + id + ' chat=' + rc.chat);
+    log('INFO', 'recall notice skipped (' + (pi.push ? 'paused ' + pi.scope : recallFilterWhy) + ') id=' + id + ' chat=' + rc.chat);
     return;
   }
   rc.notice = 'sent';
