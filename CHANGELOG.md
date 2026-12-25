@@ -8,14 +8,14 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-21（UTC+8），新增额度保护开关（quota guard）：开启后只转发用户本人（10002）的私聊，所有群聊（含本人在群里发的）和其余私聊都不转发；并提供一键开关。
-备份：改动前 `bridge\src\bridge.js` 备份在 `D:\Nexus\bridge\backups\bridge.js.bak.20261221`。
+备份：改动前 `bridge\src\bridge.js` 备份在 `C:\Nexus\bridge\backups\bridge.js.bak.20261221`。
 改动文件：`bridge\src\bridge.js`、新增 `bridge\src\quota-guard.js`、新增 `quota-guard.cmd`、`bridge\CODE_NOTES.md`（第 11 节）和本文件。`config.json`（含 `pause`）和引擎 `js\engine.cjs` 未改动，没有重启 QQ，没有发送任何 QQ 消息。
 状态文件 `bridge\state\quota-guard.json` 不存在或 ownerOnly 为 false 时，转发行为与改动前完全相同。详见 `bridge\CODE_NOTES.md` 第 11 节。
 
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-17 下午（UTC+8），修复动画表情（`--sticker`，`picSubType: 1`）发送失败（用户 13:24 批准「去修改并重载吧」）
-备份：改动前 `js\engine.cjs` 备份在 `D:\Nexus\backup_20261217_emoji_ori`，验证通过后删除。
+备份：改动前 `js\engine.cjs` 备份在 `C:\Nexus\backup_20261217_emoji_ori`，验证通过后删除。
 只改了 `js\engine.cjs` 的 `imgElem()`、`bridge\CODE_NOTES.md` 和本文件。引擎通过 `js\reload.flag` 热重载，没有重启桥进程和 QQ，没有发送任何 QQ 消息。
 
 ## 动画表情发送路径修复
@@ -27,7 +27,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-17 中午（UTC+8），表情库改为只手动收录（用户 12:07 要求「能不能不要自动收为表情包，换成助手想收再收」，12:09 补充「不用加开关，自动收录用不上，让她自己挑吧」）
-备份：改动前文件备份在 `D:\Nexus\backup_20261217_manual_sticker`，验证通过后删除。
+备份：改动前文件备份在 `C:\Nexus\backup_20261217_manual_sticker`，验证通过后删除。
 只改了 `bridge\src\bridge.js`、`bridge\src\extras-hook.js`、`bridge\src\stickerlib.js`、`bridge\src\extras-cli.js`、`bridge\config.json`、`bridge\config.example.json`、`bridge\CODE_NOTES.md` 和本文件。引擎 `js\engine.cjs` 没有改动，没有重载引擎，没有重启 QQ，没有发送任何 QQ 消息。
 
 ## 表情库只手动收录
@@ -40,7 +40,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-17 中午（UTC+8），动画表情样式发送，去掉 QQ 自带小黄脸发送（用户 12:00 要求「把动画表情兼容也做一下，qq自带小黄脸砍掉吧」）
-备份：改动前文件备份在 `D:\Nexus\backup_20261217_sticker_subtype`，验证通过后删除。
+备份：改动前文件备份在 `C:\Nexus\backup_20261217_sticker_subtype`，验证通过后删除。
 只改了 `js\engine.cjs`、`bridge\src\send-private.js`、`bridge\src\extras-cli.js`、`bridge\CODE_NOTES.md` 和本文件。引擎通过 `js\reload.flag` 热重载，没有重启 QQ，没有发送任何 QQ 消息。
 
 ## 动画表情样式
@@ -54,13 +54,13 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-17 中午（UTC+8），部署并启用表情库，黑话学习保持关闭（用户 11:50 在助手处批准「现在启用」）
-备份：改动前 `bridge\src` 和 `bridge\config.json` 备份在 `D:\Nexus\backup_20261217_sticker`，验证通过后删除。
+备份：改动前 `bridge\src` 和 `bridge\config.json` 备份在 `C:\Nexus\backup_20261217_sticker`，验证通过后删除。
 只改了 `bridge\src\bridge.js`、`bridge\config.json`、`bridge\config.example.json`、`bridge\CODE_NOTES.md`、本文件，并新增 `bridge\src\` 下 5 个附加模块文件。引擎 `js\engine.cjs` 没有改动，没有重载引擎，没有重启 QQ，没有发送任何 QQ 消息。
 
 ## 表情库
 - 新增 `extras-common.js`、`stickerlib.js`、`slang.js`、`extras-hook.js`、`extras-cli.js`，均已去掉全部注释（清理前后语法树一致）。
 - `bridge.js` 接入挂钩：收到并保存图片后（含媒体重试后）收进表情库；组装推送时附加 `sticker_hints`。只收集桥转发并保存了图片的消息。
-- 配置：`stickerLibraryEnabled: true`、`stickerCollectAllImages: false`、`stickerLibraryDir: D:\Nexus\bridge\extras-data\stickers`。`config.example.json` 中 `stickerLibraryEnabled` 默认 `false`。
+- 配置：`stickerLibraryEnabled: true`、`stickerCollectAllImages: false`、`stickerLibraryDir: C:\Nexus\bridge\extras-data\stickers`。`config.example.json` 中 `stickerLibraryEnabled` 默认 `false`。
 - 发送表情仍用 `send-private.js --image <库内路径>`，`extras-cli.js sticker send-cmd` 只打印命令。没有加批量文件夹导入。
 
 ## 黑话学习（保持关闭）
@@ -69,7 +69,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-17 中午（UTC+8），修复复用表情包/旧缓存图片被误删（用户批准「修复一下吧」）
-备份：改动前文件备份在 `D:\Nexus\backup_20261217_mtime`，验证通过后删除。
+备份：改动前文件备份在 `C:\Nexus\backup_20261217_mtime`，验证通过后删除。
 只改了 `bridge\src\media.js`、`bridge\CODE_NOTES.md` 和本文件。引擎 `js\engine.cjs` 没有改动，没有重载引擎，没有重启 QQ，没有发送任何 QQ 消息。
 
 ## 修复 media.js
@@ -80,7 +80,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-17 上午（UTC+8），跟进 @别人 开关、开关关闭即短路、整体优化（用户 08:40 左右提出，08:44 补充「开关的效果做成关闭就不检测」）
-备份：改动前文件备份在 `D:\Nexus\backup_20261217_opt`，验证通过后删除。
+备份：改动前文件备份在 `C:\Nexus\backup_20261217_opt`，验证通过后删除。
 引擎 `js\engine.cjs` 没有改动，没有重载引擎，没有重启 QQ，没有发送任何 QQ 消息。
 
 ## 新开关
@@ -104,7 +104,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-17 上午（UTC+8），群聊改动 4 项（用户 08:23、08:26 批准）
-备份：改动前文件备份在 `D:\Nexus\backup_20261217_group3`，验证通过后删除。
+备份：改动前文件备份在 `C:\Nexus\backup_20261217_group3`，验证通过后删除。
 引擎 `js\engine.cjs` 没有改动，没有重载引擎，没有重启 QQ。
 
 ## 转发器 bridge\src\bridge.js
@@ -126,7 +126,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-16 下午（UTC+8），撤回识别
-备份：改动前文件备份在 `D:\Nexus\backup_20261216_recall`，验证通过后删除。
+备份：改动前文件备份在 `C:\Nexus\backup_20261216_recall`，验证通过后删除。
 
 ## 引擎 js\engine.cjs
 - 新增：把 QQNT 的撤回更新（同一 msgId 变成带 `grayTipElement.revokeElement` 的灰条，来自 `onActiveMsgInfoUpdate` / `onMsgInfoListUpdate`）转成 OneBot v11 通知 `friend_recall` / `group_recall`，通过 WebSocket 广播，每个 msgId 只发一次。以前引擎不发撤回通知。
@@ -145,7 +145,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-16 11:24–11:27（UTC+8），原生引用和 @
-备份：`D:\Nexus\backup_20261216_tulpa\engine\engine.cjs`（改动前的引擎）和 `reload.flag`；`D:\Nexus\backup_20261216_tulpa\stage1_after_tulpa\`（上一阶段的 bridge.js、send-private.js、config.json）
+备份：`C:\Nexus\backup_20261216_tulpa\engine\engine.cjs`（改动前的引擎）和 `reload.flag`；`C:\Nexus\backup_20261216_tulpa\stage1_after_tulpa\`（上一阶段的 bridge.js、send-private.js、config.json）
 
 ## 引擎 js\engine.cjs
 - OneBot `reply` 段改为 QQNT 原生 replyElement（elementType 7，内容为 replayMsgSeq、replayMsgId、senderUin、senderUinStr、replyMsgClientSeq）。
@@ -172,7 +172,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-16（UTC+8），借鉴 Tulpa 整合
-备份：`D:\Nexus\backup_20261216_tulpa`（改动前的 bridge.js、send-private.js、config.json、config.example.json、README.md、CHANGELOG.md 和 bridge\README.md）
+备份：`C:\Nexus\backup_20261216_tulpa`（改动前的 bridge.js、send-private.js、config.json、config.example.json、README.md、CHANGELOG.md 和 bridge\README.md）
 
 ## 新文件
 - `bridge\src\chatstate.js`：bridge.js 与 send-private.js 共用的状态工具。`state\chatlog.json` 只由 bridge.js 写，`sends.json` 和 `handled.json` 只由 send-private.js 写。
@@ -202,7 +202,7 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-16（UTC+8）
-备份：原 `D:\Nexus\backup_20261216` 已于 2026-12-16 经用户确认后删除，不再保留
+备份：原 `C:\Nexus\backup_20261216` 已于 2026-12-16 经用户确认后删除，不再保留
 
 ## 群聊关键词触发
 - 新增配置 `groupKeywords`（字符串数组），默认 `["助手"]`；写成 `[]` 可关闭关键词触发。配置按文件修改时间重新读取，改完下一条消息即生效，不必重启。
@@ -214,14 +214,14 @@
 # Bridge（连通桥，项目 8）变更记录
 
 日期：2026-12-15（UTC+8）
-备份：`D:\WhaleBridge_backup_20261215`
+备份：`<旧安装目录>\WhaleBridge_backup_20261215`
 
 ## 改名
-- `D:\WhaleBridge` → `D:\Nexus`。
-- 更新路径的文件：`start.cmd`、`uninstall.cmd`、`scripts\supervise.ps1`、`scripts\uninstall.ps1`、`C:\wb.js`（PKG 已改为 D:/Nexus）、`bridge\config.json`、`bridge\config.example.json`、`bridge\logs\_*.js` 辅助脚本、`D:\WhaleBridge-src\start-elevated.ps1` 与 `install-elevated.ps1`。
+- `<旧安装目录>\WhaleBridge` → `C:\Nexus`。
+- 更新路径的文件：`start.cmd`、`uninstall.cmd`、`scripts\supervise.ps1`、`scripts\uninstall.ps1`、`C:\wb.js`（PKG 已改为 C:/Nexus）、`bridge\config.json`、`bridge\config.example.json`、`bridge\logs\_*.js` 辅助脚本、`<旧安装目录>\WhaleBridge-src\start-elevated.ps1` 与 `install-elevated.ps1`。
 - `scripts\start.ps1` 本身用相对路径，无需修改。
 - 引擎内部名称（`app_name: whalebridge`、健康检查 `service: wb-engine`）保持不变，避免影响兼容；负载里的 `source` 仍为 `whalebridge-forwarder`。
-- C:\wb.js 已改为 D:/Nexus，旧的 D:\WhaleBridge 联接不再需要，已不存在（2026-12-16 确认）。
+- C:\wb.js 已改为 C:/Nexus，旧的 <旧安装目录>\WhaleBridge 联接不再需要，已不存在（2026-12-16 确认）。
 
 ## P1 去重与标注
 - 按 message_id 去重，已送达记录保存在 `bridge\state\delivered.json`，保留约 7 天（`dedupeDays`），重启后仍有效。首次启动时从最近 7 天的旧转发日志导入已送达的 id。
@@ -246,7 +246,7 @@
 
 ## P6 QQ 版本固定
 - QQ 每小时执行一次 startAutoUpdate（当前 9.9.37-54395，日志为「无需更新」）。注册表和配置文件里没有找到明确、受支持的关闭自动更新的开关，因此未改动。
-- 注意：`D:\QQ\versions\9.9.38-55173.zip` 存在（2026-12-06 下载），但当前运行版本仍是 9.9.37-54395。
+- 注意：`C:\Program Files\Tencent\QQNT\versions\9.9.38-55173.zip` 存在（2026-12-06 下载），但当前运行版本仍是 9.9.37-54395。
 
 ## 未做
 - P3 看门狗 / 开机自启：按要求未做。

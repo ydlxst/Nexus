@@ -1,6 +1,6 @@
 <#
   bridge-gui.ps1 - 连通桥（Bridge）按需拉起的设置面板（PowerShell 5.1 + WPF），由 bridge-tray.exe 托盘程序打开
-  入口：D:\Nexus\gui.cmd
+  入口：C:\Nexus\gui.cmd
   只读写 bridge\config.json、bridge\state\quota-guard.json，并只操作 bridge.js 进程；
   不修改 bridge\src\*.js，不重启、不结束 QQ，不调用 start.cmd / start.ps1。
   关闭窗口 = 直接退出 powershell.exe，释放界面内存；托盘常驻由 bridge-tray.exe 负责。

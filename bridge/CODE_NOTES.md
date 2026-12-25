@@ -15,7 +15,7 @@
 
 ## 1. bridge.js（转发进程）
 
-启动方式：在 \`D:\Nexus\bridge\` 下运行 \`runtime\node.exe src/bridge.js\`（\`start.ps1\` 就是这样拉起的）。需要 Node 22 以上，因为它用内置 WebSocket。
+启动方式：在 \`C:\Nexus\bridge\` 下运行 \`runtime\node.exe src/bridge.js\`（\`start.ps1\` 就是这样拉起的）。需要 Node 22 以上，因为它用内置 WebSocket。
 
 ### 1.1 主流程
 
@@ -213,7 +213,7 @@
 
 ### 6.6 extras-cli.js（命令行）
 
-人工操作，不受开关限制，不发送任何 QQ 消息。在 `D:\Nexus\bridge\src` 下运行：
+人工操作，不受开关限制，不发送任何 QQ 消息。在 `C:\Nexus\bridge\src` 下运行：
 
 ```
 node extras-cli.js sticker stats
@@ -270,9 +270,9 @@ node extras-cli.js sticker add <图片路径> [--desc 描述] [--tags 标签1,�
 
 ### 7.1 分工
 
-- 合成和转码在 box（助手电脑）上按需执行：`/workspace/shared/project8-连通桥/voice/fish_voice.js`。它调用 Fish Audio 得到 24 kHz PCM，用 `ffmpeg` 和同目录 `bin/silk_encoder -Fs_API 24000 -tencent` 生成腾讯 SILK（首部 `02 #!SILK_V3`），再用 `bin/silk_decoder` 解码核对，输出 JSON（`silkPath`、`duration` 整数秒、`md5`、`fileSize`、`rms`、15 点 `waveAmplitudes`）。运行结束即退出，没有常驻进程。编码器和解码器已从 `/tmp` 复制到 `voice/bin/`，不再依赖 `/tmp`。
-- 备用机不安装任何软件、编码器或解码器，只负责把已经是腾讯 SILK 的文件作为语音条发出。
-- 生成的 `.silk` 需要先放到备用机本地（例如 `D:\Nexus\voice-test\samples\` 或其它本地目录），`--voice` 只接受备用机本地路径。
+- 合成和转码在合成用的电脑上按需执行：`voice-tools/voice/fish_voice.js`。它调用 Fish Audio 得到 24 kHz PCM，用 `ffmpeg` 和同目录 `bin/silk_encoder -Fs_API 24000 -tencent` 生成腾讯 SILK（首部 `02 #!SILK_V3`），再用 `bin/silk_decoder` 解码核对，输出 JSON（`silkPath`、`duration` 整数秒、`md5`、`fileSize`、`rms`、15 点 `waveAmplitudes`）。运行结束即退出，没有常驻进程。编码器和解码器已从 `/tmp` 复制到 `voice/bin/`，不再依赖 `/tmp`。
+- 运行 QQ 的电脑不安装任何软件、编码器或解码器，只负责把已经是腾讯 SILK 的文件作为语音条发出。
+- 生成的 `.silk` 需要先放到运行 QQ 的电脑本地（例如 `C:\Nexus\voice-test\samples\` 或其它本地目录），`--voice` 只接受运行 QQ 的电脑本地路径。
 
 ### 7.2 引擎 `js/engine.cjs`
 
@@ -307,19 +307,19 @@ node extras-cli.js sticker add <图片路径> [--desc 描述] [--tags 标签1,�
 box 上合成（日语，默认 1.0 倍速）：
 
 ```
-node "/workspace/shared/project8-连通桥/voice/fish_voice.js" --text "おい、聞こえてるか？" --out "/workspace/shared/project8-连通桥/voice/out/20261218-01.silk"
+node "voice-tools/voice/fish_voice.js" --text "おい、聞こえてるか？" --out "voice-tools/voice/out/20261218-01.silk"
 ```
 
-备用机私聊（语音 + 中文翻译）：
+运行 QQ 的电脑私聊（语音 + 中文翻译）：
 
 ```
-D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\send-private.js --to 10002 --voice D:\Nexus\voice-test\samples\20261218-01.silk --wave 69,82,49,1,100,71,59,89,83,53,1,79,38,83,35 --bubble "喂，听得清吗？" --client-id voice-20261218-01
+C:\Nexus\runtime\node.exe C:\Nexus\bridge\src\send-private.js --to 10002 --voice C:\Nexus\voice-test\samples\20261218-01.silk --wave 69,82,49,1,100,71,59,89,83,53,1,79,38,83,35 --bubble "喂，听得清吗？" --client-id voice-20261218-01
 ```
 
-备用机群聊（语音 + 中文翻译）：
+运行 QQ 的电脑群聊（语音 + 中文翻译）：
 
 ```
-D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\send-private.js --group <群号> --voice D:\Nexus\voice-test\samples\20261218-01.silk --wave <15个整数> --bubble "<中文翻译>" --client-id <唯一key>
+C:\Nexus\runtime\node.exe C:\Nexus\bridge\src\send-private.js --group <群号> --voice C:\Nexus\voice-test\samples\20261218-01.silk --wave <15个整数> --bubble "<中文翻译>" --client-id <唯一key>
 ```
 
 先加 `--dry-run` 可以只检查参数，不发送。
@@ -334,15 +334,15 @@ D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\send-private.js --group <群号> -
 
 ### 7.6 GUI「Fish Audio」页设置生效（2026-12-21）
 
-- Nexus 设置面板（`D:\Nexus\gui\bridge-gui.ps1`）新增第 5 页「Fish Audio」，可修改 API 地址、API Key、模型、声线列表与当前声线、语速、输出格式。设置保存在 `D:\Nexus\gui\fish-audio.json`（不含密钥）；API Key 用 Windows DPAPI（当前用户）加密保存在 `D:\Nexus\gui\fish-audio.key`。面板按需打开，关闭即退出，不常驻。
+- Nexus 设置面板（`C:\Nexus\gui\bridge-gui.ps1`）新增第 5 页「Fish Audio」，可修改 API 地址、API Key、模型、声线列表与当前声线、语速、输出格式。设置保存在 `C:\Nexus\gui\fish-audio.json`（不含密钥）；API Key 用 Windows DPAPI（当前用户）加密保存在 `C:\Nexus\gui\fish-audio.key`。面板按需打开，关闭即退出，不常驻。
 - 以后调用语音的助手：**API 地址、模型、声线、语速以 GUI 保存的为准**。优先级：命令行显式参数（`--api-base`、`--model`、`--reference-id`、`--speed`）> GUI 设置 > 内置默认值（`https://api.fish.audio`、`s3-pro-free`、助手声线 `26ad841d525e463a86c16a9ac0e9593c`、1.0 倍速）。用户 2026-12-18 定的「一律 1.0 倍速」仍是默认；只有用户在 GUI 里主动改了语速才按 GUI 的值。
-- 本机脚本不能直接访问备用机磁盘，所以**每次合成前**先刷新一次 GUI 设置快照：
-  1. 备用机执行：`& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File D:\Nexus\gui\fish-gui-bridge.ps1 -Action settings`，输出一行 JSON（只有设置和 Key 状态 `keyState`，不含密钥）。
-  2. 把这行 JSON 通过标准输入交给本机：`node "/workspace/shared/project8-连通桥/voice/fish_voice.js" --pull-gui-settings`，写入 `voice/gui-settings.snapshot.json`。
+- 本机脚本不能直接访问运行 QQ 的电脑磁盘，所以**每次合成前**先刷新一次 GUI 设置快照：
+  1. 运行 QQ 的电脑执行：`& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File C:\Nexus\gui\fish-gui-bridge.ps1 -Action settings`，输出一行 JSON（只有设置和 Key 状态 `keyState`，不含密钥）。
+  2. 把这行 JSON 通过标准输入交给本机：`node "voice-tools/voice/fish_voice.js" --pull-gui-settings`，写入 `voice/gui-settings.snapshot.json`。
   3. 用 `node fish_voice.js --show-settings` 可查看本次会采用的设置及来源（不联网）。
-- API Key 通路：快照里 `keyState` 为 `ok`（GUI 保存了可解密的 Key）时，`fish_voice.js` 不在本机调用 Fish Audio，而是写出请求文件并输出 `remoteTtsRequired: true` 和后续步骤：把请求文件复制到备用机，在备用机用 Windows PowerShell 5.1 运行 `fish-gui-bridge.ps1 -Action tts -RequestFile <请求> -OutFile <音频>`（在备用机内存中解密 Key，只经子进程 `node.exe` 的环境变量传递，不打印、不写日志、不进命令行、不落盘），把音频复制回本机，再执行 `node fish_voice.js --finish-remote --audio <音频> --out <out.silk>` 转成腾讯 SILK，最后删除备用机上的请求和音频临时文件。`keyState` 不是 `ok` 时，仍在本机用环境变量 `FISH_AUDIO_API_KEY` 调用，流程与以前相同。
-- 选择在备用机代为请求、而不是把合成整体搬到备用机：备用机没有 ffmpeg，也没有 SILK 编码器和解码器（本机的是 Linux 程序），不为这件事安装软件；PCM 转 SILK 和核对仍在本机完成。
-- 辅助脚本 `D:\Nexus\gui\fish-gui-bridge.ps1` 只在被调用时运行一次即退出，没有新增常驻进程。归档不包含 `fish-audio.key`。
+- API Key 通路：快照里 `keyState` 为 `ok`（GUI 保存了可解密的 Key）时，`fish_voice.js` 不在本机调用 Fish Audio，而是写出请求文件并输出 `remoteTtsRequired: true` 和后续步骤：把请求文件复制到运行 QQ 的电脑，在运行 QQ 的电脑用 Windows PowerShell 5.1 运行 `fish-gui-bridge.ps1 -Action tts -RequestFile <请求> -OutFile <音频>`（在运行 QQ 的电脑内存中解密 Key，只经子进程 `node.exe` 的环境变量传递，不打印、不写日志、不进命令行、不落盘），把音频复制回本机，再执行 `node fish_voice.js --finish-remote --audio <音频> --out <out.silk>` 转成腾讯 SILK，最后删除运行 QQ 的电脑上的请求和音频临时文件。`keyState` 不是 `ok` 时，仍在本机用环境变量 `FISH_AUDIO_API_KEY` 调用，流程与以前相同。
+- 选择在运行 QQ 的电脑代为请求、而不是把合成整体搬到运行 QQ 的电脑：运行 QQ 的电脑没有 ffmpeg，也没有 SILK 编码器和解码器（本机的是 Linux 程序），不为这件事安装软件；PCM 转 SILK 和核对仍在本机完成。
+- 辅助脚本 `C:\Nexus\gui\fish-gui-bridge.ps1` 只在被调用时运行一次即退出，没有新增常驻进程。归档不包含 `fish-audio.key`。
 
 ## 8. 2026-12-18 群聊接收热修
 
@@ -352,7 +352,7 @@ D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\send-private.js --group <群号> -
   - 修改前：`if (nowSeq > beforeSeq && Number(x.chatType) === 1) {`
   - 修改后：`if (nowSeq > beforeSeq && (Number(x.chatType) === 1 || Number(x.chatType) === 2)) {`
 - `fetchAndPush` 内部已有 `global.__wbSeenMsg` 按 `msgId` 去重，放开群聊不会重复推送。
-- 备份：`D:\Nexus\backup-20261218-group-recv\engine.cjs`（修改前 SHA256 `96FA0E999DB53C8E5B48A43E0504F3CDF35733DF46F3BB43CC358198ABF6497E`，同目录另存了修改前的 `CODE_NOTES.md`）；修改后 `js/engine.cjs` SHA256 `5B570473F22143ADDEF1588646131A9592CF13A50EEA81F91C9A7C0029560E40`。
+- 备份：`C:\Nexus\backup-20261218-group-recv\engine.cjs`（修改前 SHA256 `96FA0E999DB53C8E5B48A43E0504F3CDF35733DF46F3BB43CC358198ABF6497E`，同目录另存了修改前的 `CODE_NOTES.md`）；修改后 `js/engine.cjs` SHA256 `5B570473F22143ADDEF1588646131A9592CF13A50EEA81F91C9A7C0029560E40`。
 - 校验与生效：`runtime\node.exe --check js\engine.cjs` 通过；更新 `js/reload.flag` 的修改时间热重载，`js/boot.log` 记录 `2026-12-18T13:05:52.376Z engine loaded (reload.flag)`（即 21:05:52 UTC+8）。QQ 主进程 PID 5644 与桥 node PID 19196 均未重启，`bridge/state/pending.json` 为 `[]`。
 - 说明：热重载后引擎内存里的群列表缓存会清空，`/health` 的 `groups` 会暂时显示 0，调用一次只读的 `/get_group_list` 后恢复为 1（测试群聊）。
 - 本次热修没有通过桥发送任何 QQ 消息；群聊实际接收需要在测试群里再发一条消息验证。
@@ -368,7 +368,7 @@ D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\send-private.js --group <群号> -
   - A：`normMsg` 返回对象补上 `elements: m.elements || m.msgElements || []`（第 122 行 `text: textOf(m)` 之后）。
   - B：把 `function revokeElementOf(m){ ... }` 从 `onMain` 内部移到顶层，放在 `normMsg` 之后、`onMain` 之前（新第 126–133 行），函数内容不变；`onMain` 内部的调用和顶层 `fetchAndPush` 都能访问到它。
   - C：`segmentsOf` 生成 `reply` 段时，在 `data` 里追加 `sender_id: String(re.senderUin || re.senderUid || '')`，即被引用消息的发送者；原有的 `id` 不变，向后兼容。
-- 备份：`D:\Nexus\backup-20261218-at-reply\`，其中 `engine.cjs` 修改前 SHA256 `5B570473F22143ADDEF1588646131A9592CF13A50EEA81F91C9A7C0029560E40`，`CODE_NOTES.md` 修改前 SHA256 `EABEC0FDED7B6499CEB5F35358446575C905E27ACDCB8D43548800DF96E2BB73`。修改后 `js/engine.cjs` SHA256 `19BF7547F12F9612E72AB77C50D6F28CFBEBC351BCD75CF63EFE61CEE50902FC`。
+- 备份：`C:\Nexus\backup-20261218-at-reply\`，其中 `engine.cjs` 修改前 SHA256 `5B570473F22143ADDEF1588646131A9592CF13A50EEA81F91C9A7C0029560E40`，`CODE_NOTES.md` 修改前 SHA256 `EABEC0FDED7B6499CEB5F35358446575C905E27ACDCB8D43548800DF96E2BB73`。修改后 `js/engine.cjs` SHA256 `19BF7547F12F9612E72AB77C50D6F28CFBEBC351BCD75CF63EFE61CEE50902FC`。
 - 校验与生效：`runtime\node.exe --check js\engine.cjs` 通过；与备份逐行比对，只有上述 3 处差异。更新 `js/reload.flag` 的修改时间热重载，`js/boot.log` 记录 `2026-12-18T13:26:01.079Z engine loaded (reload.flag)`（即 21:26:01 UTC+8）。调用一次只读 `/get_group_list` 后，`/health` 为 `ok:true`、`online:true`、`groups:1`、`voice.version:"20261218-voice"`。QQ 主进程 PID 5644 与桥 node PID 19196 均未重启，`bridge/state/pending.json` 为 `[]`。
 - 只读核对引用链路：用 WS 调 `get_msg`（`group_id 1109855938`），`message_id=7720631503331132111` 能查到，返回的段为 `reply{id:7720631503331132112, sender_id:10001}`、`at{qq:10001}` 和文本；而 `message_id=7720631503331132112` 返回 `retcode 1404`，另外几个引用段里的副本 id（`...023`、`...003`、`...400`）同样是 1404。`bridge/state/chatlog.json` 里没有 `7720631503331132112`。
 - 结论：`@我` 的识别在本次热修后应当恢复（`at` 段 `qq` 为助手的 QQ 号 `10001`），但要等群里有新消息才能实测。纯引用回复（不带 @、不带关键词）只改 `engine.cjs` 还不够：引用段的 `id` 是 `sourceMsgIdInRecords` 这个副本 id，`bridge.js` 的 `repliedToBot` 拿它调 `get_msg` 查不到原消息，也就判断不出被引用的是助手。需要另行经用户批准，在 `bridge.js` 的 `repliedToBot` 里加兜底：`get_msg` 查不到时，用引用段的 `seg.data.sender_id` 判断是否为助手本人。
@@ -384,9 +384,9 @@ D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\send-private.js --group <群号> -
     `  if (seg && seg.type === 'reply' && seg.data && seg.data.sender_id != null && selfIds.has(String(seg.data.sender_id).trim())) return true;`
     `}`
   - 逻辑顺序：收集引用 id，没有引用段则返回 false；`selfMsgCache` 命中返回 true；引用段 `sender_id` 属于 `selfIds`（助手 QQ 号 `10001` 及其 uid）返回 true；否则继续走原有 `get_msg` 查询。`sender_id` 为空或不属于助手时行为与原来一致，不会误判。
-- 备份：`D:\Nexus\backup-20261218-reply-sender\`，其中 `bridge.js` 修改前 SHA256 `F455AA6F70574A8D64C9D7012BC85163DE068C5CFEC7F047771340D0382E8E6D`，`CODE_NOTES.md` 修改前 SHA256 `3EE242712FE6FCEA7244C74C883332ECB1C5057A0E4EA2668B2A1CE26FB0EC83`。修改后 `bridge/src/bridge.js` SHA256 `F484BA52B601C13C60DA3C9FAA073AC5D9CBE602764993B83E06C7D994E9AC5B`。
+- 备份：`C:\Nexus\backup-20261218-reply-sender\`，其中 `bridge.js` 修改前 SHA256 `F455AA6F70574A8D64C9D7012BC85163DE068C5CFEC7F047771340D0382E8E6D`，`CODE_NOTES.md` 修改前 SHA256 `3EE242712FE6FCEA7244C74C883332ECB1C5057A0E4EA2668B2A1CE26FB0EC83`。修改后 `bridge/src/bridge.js` SHA256 `F484BA52B601C13C60DA3C9FAA073AC5D9CBE602764993B83E06C7D994E9AC5B`。
 - 校验：`runtime\node.exe --check bridge\src\bridge.js` 通过；与备份逐行比对只有上述 3 行新增。用脚本扫描 `bridge/src/*.js` 全部 9 个文件，注释数均为 0（检测脚本自测能识别出注释）。离线单测（只在 vm 里运行从 `bridge.js` 抽出的 `asSegments`、`collectReplyIds`、`repliedToBot`，`get_msg` 用桩函数模拟 1404，不碰状态文件、不发请求）7/7 通过：只含 `reply{id:7720633202741342400, sender_id:10001}` 加普通文本时返回 true 且不调用 `get_msg`；`sender_id` 为 `1842466556`、`10002` 或空串时返回 false；`sender_id` 为助手 uid 时返回 true；无引用段返回 false；`selfMsgCache` 命中仍返回 true。
-- 生效：`bridge.js` 不支持热重载，需重启桥进程。重启前确认 `bridge/state/pending.json` 为 `[]`。旧桥 node 进程 PID 19196（命令行 `"D:\Nexus\runtime\node.exe" src/bridge.js`，父进程已退出，与 `supervise.ps1` 的 `Start-Process -WindowStyle Hidden` 方式一致）于 21:36 停止，只停了这一个进程；随后以相同方式在 `D:\Nexus\bridge` 下后台启动，新桥 node 进程 PID 21028，且是唯一的 `bridge.js` 进程。日志 `bridge-2026-12-18.log` 记录 `21:36:01.959 bridge webhook forwarder starting ... pending=0`、`21:36:01.999 WebSocket connected`，无报错。QQ 主进程 PID 5644 未变（启动时间仍为 2026/12/16 7:15:08），`/health` 为 `ok:true`、`online:true`、`groups:1`，`pending.json` 为 `[]`。
+- 生效：`bridge.js` 不支持热重载，需重启桥进程。重启前确认 `bridge/state/pending.json` 为 `[]`。旧桥 node 进程 PID 19196（命令行 `"C:\Nexus\runtime\node.exe" src/bridge.js`，父进程已退出，与 `supervise.ps1` 的 `Start-Process -WindowStyle Hidden` 方式一致）于 21:36 停止，只停了这一个进程；随后以相同方式在 `C:\Nexus\bridge` 下后台启动，新桥 node 进程 PID 21028，且是唯一的 `bridge.js` 进程。日志 `bridge-2026-12-18.log` 记录 `21:36:01.959 bridge webhook forwarder starting ... pending=0`、`21:36:01.999 WebSocket connected`，无报错。QQ 主进程 PID 5644 未变（启动时间仍为 2026/12/16 7:15:08），`/health` 为 `ok:true`、`online:true`、`groups:1`，`pending.json` 为 `[]`。
 - 待实测：需要在测试群 `1109855938` 发一条纯引用助手消息、不带 @ 也不带「助手」的消息，确认桥日志出现 `reason=group-reply-to-bot`。
 - 本次修改没有重启 QQ，没有运行 `start.cmd`，也没有通过桥发送任何 QQ 消息。
 
@@ -412,13 +412,13 @@ D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\send-private.js --group <群号> -
   - `node bridge/src/quota-guard.js toggle`：当前生效则关闭，否则开启（默认到下一次周一 11:21 UTC+8）。不带参数等同 toggle。
   - `node bridge/src/quota-guard.js status`：显示是否生效、截止时间和剩余时间，或已过期/文件损坏。
   - 写入采用临时文件加重命名。开关只改状态文件，桥按修改时间热读，不需要重启桥或 QQ。
-- `D:\Nexus\quota-guard.cmd`（ASCII、CRLF）：双击（无参数）执行 toggle 并 pause 显示结果；命令行可传 on、off、toggle、status。使用 `D:\Nexus\runtime\node.exe`。
-- 命令行示例：`D:\Nexus\quota-guard.cmd status`、`D:\Nexus\quota-guard.cmd on`、`D:\Nexus\quota-guard.cmd off`；或 `D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\quota-guard.js status`。
+- `C:\Nexus\quota-guard.cmd`（ASCII、CRLF）：双击（无参数）执行 toggle 并 pause 显示结果；命令行可传 on、off、toggle、status。使用 `C:\Nexus\runtime\node.exe`。
+- 命令行示例：`C:\Nexus\quota-guard.cmd status`、`C:\Nexus\quota-guard.cmd on`、`C:\Nexus\quota-guard.cmd off`；或 `C:\Nexus\runtime\node.exe C:\Nexus\bridge\src\quota-guard.js status`。
 
 ### 2026-12-22 设置面板浅色极简风格与托盘左键唤出
 
-- `D:\Nexus\gui\bridge-gui.ps1` 改为极简浅色黑白风格（白底圆角卡片、黑底胶囊主按钮、拨片开关、定制下拉框/列表/细滚动条与白底日志框），功能与配置读写不变。
-- `D:\Nexus\gui\bridge-tray.cs`（重编 `bridge-tray.exe`）新增托盘左键单击唤出/置前设置窗口（复用 `OpenSettings` 并防抖避免双击重复触发），右键菜单不变。
+- `C:\Nexus\gui\bridge-gui.ps1` 改为极简浅色黑白风格（白底圆角卡片、黑底胶囊主按钮、拨片开关、定制下拉框/列表/细滚动条与白底日志框），功能与配置读写不变。
+- `C:\Nexus\gui\bridge-tray.cs`（重编 `bridge-tray.exe`）新增托盘左键单击唤出/置前设置窗口（复用 `OpenSettings` 并防抖避免双击重复触发），右键菜单不变。
 
 ### 2026-12-24 本人 QQ 配置、常驻仅限本人与默认回复目标
 
@@ -438,3 +438,7 @@ D:\Nexus\runtime\node.exe D:\Nexus\bridge\src\send-private.js --group <群号> -
 - `gui/bridge-gui.ps1`：
   - 在「一键开关」页顶部新增「本人 QQ 与常驻仅限本人」卡片（`TxtOwnerUin`、`ChkOwnerOnly`、`BtnOwnerSave`、`TxtOwnerHint`），保存通过 `Save-JsonPatch` 仅写入 `ownerUin` 与 `ownerOnly`，不动密钥字段；状态页与侧边栏同步展示常驻仅限本人状态。
 - `bridge/config.example.json`：补充 `ownerOnly: false`，并将示例占位符脱敏为 `selfUin: "10001"`、`ownerUin: 10002`、`groupKeywords: ["助手"]`。
+
+### 发送失败且不更新 QQ
+
+收消息正常、`/send_private_msg` 返回 `retcode 100` 时，分诊和免更新 QQ 的本地适配步骤见 [`docs/AI_QQ_COMPAT_FIX.md`](../docs/AI_QQ_COMPAT_FIX.md)。

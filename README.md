@@ -249,6 +249,7 @@ var PKG = 'C:/Nexus';
 - **`start.cmd` 提示找不到 `pwsh.exe`**：没有安装 PowerShell 7，或它不在 PATH 中。安装 PowerShell 7，或将 `start.cmd` / `uninstall.cmd` 中的 `pwsh.exe` 改为完整路径或 `powershell.exe`。
 - **`js/boot.log` 出现 `NO ANCHOR` 或 `/health` 无响应**：QQ 版本与注入锚点不匹配，或 QQ 是手动启动而未经过 `start.ps1` 挂起注入。请确认 QQ 版本为 `9.9.37-54395` 并通过 `start.cmd` 启动。
 - **私聊发送返回 `retcode 100`（`cannot resolve ... to a uid`）**：QQNT 私聊按内部 `uid` 寻址，引擎会在 `uin-uid.json` 中从收到的消息动态学习 `QQ号 -> uid` 映射。让对方先给机器人发一条消息后再试即可。
+- **收消息正常，但发私聊 `retcode 100`，且不想更新 QQ**：先区分映射未学习、请求字段不对、以及内核发送回调不符合 `result === 0` 这三类。给维护本机的 AI 看的步骤见 [docs/AI_QQ_COMPAT_FIX.md](./docs/AI_QQ_COMPAT_FIX.md)。
 - **Webhook 推送失败**：检查 `bridge\logs\bridge-YYYY-MM-DD.log`；失败消息会暂存在 `bridge\state\pending.json` 并按 `webhookRetryDelaysMs` 自动指数退避重试。
 - **Fish Audio 连通性检测超时**：中国大陆直连 `https://api.fish.audio` 可能不可达，可在 GUI 中配置可用的反向代理 `apiBase`，或在可直连网络环境的机器上使用 `voice-tools/voice/fish_voice.js` 合成。
 
