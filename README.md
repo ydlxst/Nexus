@@ -4,6 +4,9 @@
 >
 > *English summary: Nexus is a Windows QQNT local message bridge, Webhook forwarder, lightweight WPF/WinForms settings & tray panel, and optional Fish Audio → Tencent SILK voice toolkit, modified from [WhaleBridge](https://github.com/lon960/whalebridge) (MIT).*
 
+> [!WARNING]
+> **Linux 版（`linux/`）目前为实验性原型（未实测 / Untested）**：仅在模拟 NapCat 与模拟 Webhook 下跑通了 64 项端到端自测，**尚未连接真实 Linux QQ / NapCat 实测**。欢迎在 [GitHub Issues](https://github.com/ydlxst/Nexus/issues) 反馈。说明见 [linux/README.md](./linux/README.md)，收发异常排障见 [docs/AI_LINUX_QQ_COMPAT_FIX.md](./docs/AI_LINUX_QQ_COMPAT_FIX.md)。
+
 ---
 
 ## 目录
@@ -11,6 +14,7 @@
 - [功能特性](#功能特性)
 - [整体架构](#整体架构)
 - [目录结构](#目录结构)
+- [Linux 版（实验性，未实测）](#linux-版实验性未实测)
 - [适用模型](#适用模型)
 - [使用方法](#使用方法)
 - [配置说明](#配置说明)
@@ -100,6 +104,20 @@ Nexus/
 ├── NOTICE.md                   # 上游与第三方声明及文件归属
 └── CHANGELOG.md                # 公开版更新日志
 ```
+
+---
+
+## Linux 版（实验性，未实测）
+
+> **未实测 / Untested**：Linux 版目前为**实验性原型（未实测 / Untested）**，仅在模拟 NapCat 与模拟 Webhook 下跑通了 64 项端到端自测，**尚未连接真实 Linux QQ / NapCat 实测**，欢迎在 GitHub Issues 反馈。
+
+`linux/` 目录是 Nexus 的 Linux 支持版原型：默认通过 NapCatQQ 提供的 OneBot v11 收发 QQ 消息，按与 Windows 版相同的 webhook 负载格式转发给上层，并提供本地发送接口、本地客户端事件口和只监听本机的网页设置面板。纯 Node.js，零 npm 依赖，需要 Node.js ≥ 22。
+
+- 使用说明：[linux/README.md](./linux/README.md)
+- 设计说明：[linux/DESIGN.md](./linux/DESIGN.md)
+- 收消息正常但发消息失败（如 `retcode: 100`、空 `{}`、发送超时、协议字段变化）的检测与修复：[docs/AI_LINUX_QQ_COMPAT_FIX.md](./docs/AI_LINUX_QQ_COMPAT_FIX.md)
+
+Windows 版的同类排障见 [docs/AI_QQ_COMPAT_FIX.md](./docs/AI_QQ_COMPAT_FIX.md)。
 
 ---
 
@@ -250,6 +268,7 @@ var PKG = 'C:/Nexus';
 - **`js/boot.log` 出现 `NO ANCHOR` 或 `/health` 无响应**：QQ 版本与注入锚点不匹配，或 QQ 是手动启动而未经过 `start.ps1` 挂起注入。请确认 QQ 版本为 `9.9.37-54395` 并通过 `start.cmd` 启动。
 - **私聊发送返回 `retcode 100`（`cannot resolve ... to a uid`）**：QQNT 私聊按内部 `uid` 寻址，引擎会在 `uin-uid.json` 中从收到的消息动态学习 `QQ号 -> uid` 映射。让对方先给机器人发一条消息后再试即可。
 - **收消息正常，但发私聊 `retcode 100`，且不想更新 QQ**：先区分映射未学习、请求字段不对、以及内核发送回调不符合 `result === 0` 这三类。给维护本机的 AI 看的步骤见 [docs/AI_QQ_COMPAT_FIX.md](./docs/AI_QQ_COMPAT_FIX.md)。
+- **Linux 版收消息正常但发消息失败**：见 [docs/AI_LINUX_QQ_COMPAT_FIX.md](./docs/AI_LINUX_QQ_COMPAT_FIX.md)（Linux 版尚未实测）。
 - **Webhook 推送失败**：检查 `bridge\logs\bridge-YYYY-MM-DD.log`；失败消息会暂存在 `bridge\state\pending.json` 并按 `webhookRetryDelaysMs` 自动指数退避重试。
 - **Fish Audio 连通性检测超时**：中国大陆直连 `https://api.fish.audio` 可能不可达，可在 GUI 中配置可用的反向代理 `apiBase`，或在可直连网络环境的机器上使用 `voice-tools/voice/fish_voice.js` 合成。
 

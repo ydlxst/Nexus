@@ -1,0 +1,29 @@
+:root { color-scheme: light; --fg: #1f2328; --muted: #6b7280; --line: #e5e7eb; --bg: #f6f7f9; --card: #fff; --on: #b42318; --off: #157347; --accent: #2563eb; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; color: var(--fg); background: var(--bg); }
+header { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+h1 { font-size: 18px; margin: 0; }
+h1 small { font-weight: normal; color: var(--muted); font-size: 13px; margin-left: 8px; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.row { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; }
+button:hover { border-color: var(--accent); }
+button.big { padding: 10px 18px; font-size: 15px; color: #fff; border: none; min-width: 150px; }
+button.big.off { background: var(--off); }
+button.big.on { background: var(--on); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.grid div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.grid b { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+.form { display: grid; grid-template-columns: 200px 1fr; gap: 8px 12px; align-items: center; }
+.form label { color: var(--muted); }
+.form input[type=text], .form input[type=number], .form select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.pre { background: #f3f4f6; border-radius: 8px; padding: 10px; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-all; font-size: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; }
+td.text { max-width: 380px; word-break: break-all; }

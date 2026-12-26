@@ -1,0 +1,53 @@
+{
+  "host": "127.0.0.1",
+  "port": 3920,
+  "adapter": "onebot-v11",
+  "selfUin": "10001",
+  "ownerUin": "10002",
+  "ownerUins": [],
+  "ownerOnly": false,
+  "webhookUrl": "",
+  "webhookAuthorization": "",
+  "apiToken": "",
+  "onebot": {
+    "httpUrl": "http://127.0.0.1:3000",
+    "accessToken": "",
+    "wsUrl": "",
+    "eventPath": "/onebot/event",
+    "reverseWs": true,
+    "eventSecret": "",
+    "timeoutMs": 10000
+  },
+  "privateAllowlist": [],
+  "groupAllowlist": [],
+  "groupKeywords": [
+    "助手"
+  ],
+  "groupRequireTrigger": true,
+  "groupFollowups": true,
+  "groupFollowupWindowMs": 60000,
+  "dedupeDays": 7,
+  "rateLimit": {
+    "enabled": true,
+    "perMinute": 30,
+    "ownerBypass": true
+  },
+  "sendMinIntervalMs": 2000,
+  "media": {
+    "inboxDir": "data/inbox",
+    "maxBytes": 26214400,
+    "downloadRemote": true
+  },
+  "localClient": {
+    "enabled": true,
+    "displayUrl": "http://127.0.0.1:8711",
+    "pushDisplayState": false,
+    "sseBuffer": 200
+  },
+  "pause": {
+    "all": false,
+    "groups": [],
+    "privates": []
+  },
+  "logSize": 300
+}

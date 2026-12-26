@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nexus Linux · 本地设置</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Nexus Linux <small>本地设置面板</small></h1>
+    <span id="listen" class="muted"></span>
+  </header>
+
+  <main>
+    <section class="card" id="quota-card">
+      <div class="row between">
+        <div>
+          <h2>一键额度锁</h2>
+          <p class="muted">开启后只放行主人私聊，拦截其余私聊和所有群聊。</p>
+        </div>
+        <button id="quota-toggle" class="big">加载中…</button>
+      </div>
+      <p id="quota-detail" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <h2>运行状态</h2>
+      <div id="status" class="grid"></div>
+      <div class="row">
+        <button id="adapter-check">检查 NapCat 连接</button>
+        <span id="adapter-check-result" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>基本配置</h2>
+      <form id="config-form" class="form"></form>
+      <div class="row">
+        <button id="config-save" type="button">保存配置</button>
+        <span id="config-result" class="muted"></span>
+      </div>
+      <p class="muted small">密钥类字段（webhook 地址、令牌）不在面板显示或编辑，请直接修改本机 config.json。</p>
+    </section>
+
+    <section class="card">
+      <div class="row between">
+        <h2>Linux QQ 注入探测（只读）</h2>
+        <button id="probe-run">手动测试探测</button>
+      </div>
+      <pre id="probe-result" class="pre">尚未探测。</pre>
+    </section>
+
+    <section class="card">
+      <div class="row between">
+        <h2>最近收发</h2>
+        <button id="logs-refresh">刷新</button>
+      </div>
+      <table id="recent">
+        <thead><tr><th>时间</th><th>方向</th><th>会话</th><th>结果</th><th>内容</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <details>
+        <summary>运行日志</summary>
+        <pre id="logs" class="pre"></pre>
+      </details>
+    </section>
+  </main>
+  <script src="/app.js"><\/script>
+</body>
+</html>

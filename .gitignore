@@ -28,3 +28,7 @@ runtime/
 *.tmp
 *.bak
 *.log
+
+# Linux prototype runtime
+linux/config.json
+linux/data/
