@@ -1,11 +1,13 @@
 # Nexus
 
+Nexus 把 Windows 版 QQ（QQNT）收到的私聊和群聊消息，通过 Webhook 转发给外部 AI 或自动化服务；外部服务再通过命令行或本地接口把回复发回 QQ。它附带一个常驻托盘和设置面板，用来查看运行状态、切换开关和查看日志。
+
 > **基于鲸桥 [WhaleBridge](https://github.com/lon960/whalebridge) 修改和扩展的 Windows QQNT 本地消息桥接、Webhook 转发器、极简设置面板与语音合成工具链。**
 >
 > *English summary: Nexus is a Windows QQNT local message bridge, Webhook forwarder, lightweight WPF/WinForms settings & tray panel, and optional Fish Audio → Tencent SILK voice toolkit, modified from [WhaleBridge](https://github.com/lon960/whalebridge) (MIT).*
 
-> [!WARNING]
-> **Linux 版（`linux/`）目前为实验性原型（未实测 / Untested）**：仅在模拟 NapCat 与模拟 Webhook 下跑通了 64 项端到端自测，**尚未连接真实 Linux QQ / NapCat 实测**。欢迎在 [GitHub Issues](https://github.com/ydlxst/Nexus/issues) 反馈。说明见 [linux/README.md](./linux/README.md)，收发异常排障见 [docs/AI_LINUX_QQ_COMPAT_FIX.md](./docs/AI_LINUX_QQ_COMPAT_FIX.md)。
+![设置面板「状态总览」页](docs/screenshots/gui-status.png)
+*设置面板「状态总览」页（图中为示例数据）：显示桥进程、QQ 引擎连通性、额度保护和待重试队列，可启动、重启或停止桥进程。其余页面见[界面预览](#界面预览)。*
 
 ---
 
@@ -14,12 +16,12 @@
 - [功能特性](#功能特性)
 - [整体架构](#整体架构)
 - [目录结构](#目录结构)
-- [Linux 版（实验性，未实测）](#linux-版实验性未实测)
 - [适用模型](#适用模型)
 - [使用方法](#使用方法)
 - [配置说明](#配置说明)
 - [界面预览](#界面预览)
 - [重新编译托盘程序](#重新编译托盘程序)
+- [Linux 版（实验性，未实测）](#linux-版实验性未实测)
 - [许可证与致谢](#许可证与致谢)
 - [免责声明](#免责声明)
 
@@ -107,20 +109,6 @@ Nexus/
 
 ---
 
-## Linux 版（实验性，未实测）
-
-> **未实测 / Untested**：Linux 版目前为**实验性原型（未实测 / Untested）**，仅在模拟 NapCat 与模拟 Webhook 下跑通了 64 项端到端自测，**尚未连接真实 Linux QQ / NapCat 实测**，欢迎在 GitHub Issues 反馈。
-
-`linux/` 目录是 Nexus 的 Linux 支持版原型：默认通过 NapCatQQ 提供的 OneBot v11 收发 QQ 消息，按与 Windows 版相同的 webhook 负载格式转发给上层，并提供本地发送接口、本地客户端事件口和只监听本机的网页设置面板。纯 Node.js，零 npm 依赖，需要 Node.js ≥ 22。
-
-- 使用说明：[linux/README.md](./linux/README.md)
-- 设计说明：[linux/DESIGN.md](./linux/DESIGN.md)
-- 收消息正常但发消息失败（如 `retcode: 100`、空 `{}`、发送超时、协议字段变化）的检测与修复：[docs/AI_LINUX_QQ_COMPAT_FIX.md](./docs/AI_LINUX_QQ_COMPAT_FIX.md)
-
-Windows 版的同类排障见 [docs/AI_QQ_COMPAT_FIX.md](./docs/AI_QQ_COMPAT_FIX.md)。
-
----
-
 ## 适用模型
 
 Nexus 分为**消息桥接/对话侧**与**可选语音合成侧**，两者的模型支持范围严格由代码接口决定：
@@ -152,14 +140,14 @@ Nexus 分为**消息桥接/对话侧**与**可选语音合成侧**，两者的�
 
 ### 1. 运行环境要求
 
-- **操作系统**：Windows x64（Windows 11 已验证；Windows 10 1809+ 预期可用）。不支持 Linux、macOS 或 32 位 Windows。
+- **操作系统**：以下步骤针对 **Windows 版**，需要 Windows x64（Windows 11 已验证；Windows 10 1809+ 预期可用）。Windows 版不支持 Linux、macOS 或 32 位 Windows；Linux 请看单独的 [Linux 版（实验性，未实测）](#linux-版实验性未实测)。
 - **QQ 版本（强绑定）**：仅在 **Windows QQNT 9.9.37-54395** 上验证通过。请锁定该版本；QQ 更新可能改动 `QQNT.dll` 内部符号导致注入失败；如需使用其他 QQ 版本，可通过阅读 [docs/AI_QQ_COMPAT_FIX.md](./docs/AI_QQ_COMPAT_FIX.md) 自行适配。
 - **Node.js 运行时**：项目在 **Node.js v24.22.3（Windows x64）** 下开发验证。
   - 本 Git 仓库不包含 `runtime/` 目录（因 `node.exe` 体积较大）。
   - 你可以：
     1. 从 [Node.js 官网](https://nodejs.org/) 下载 `node-v24.22.3-win-x64.zip`，解压到项目根目录的 `runtime\` 下（确保 `runtime\node.exe` 存在）；或
     2. 在系统 `PATH` 中安装 Node.js 24.x（脚本在找不到 `runtime\node.exe` 时会自动回退到系统 `node`）；或
-    3. 直接下载本仓库 GitHub Releases 中的完整压缩包（若已发布，内含 `runtime/` 及其 `LICENSE`）。
+    3. 直接下载 [Release v1.0.0](https://github.com/ydlxst/Nexus/releases/tag/v1.0.0) 的完整压缩包 [`Nexus-win64-with-node24.zip`](https://github.com/ydlxst/Nexus/releases/download/v1.0.0/Nexus-win64-with-node24.zip)（内含 `runtime/` 及其 `LICENSE`）。
 - **PowerShell**：建议使用 PowerShell 7。可以运行 `winget install --id Microsoft.PowerShell --source winget` 安装，或参考[微软官方安装说明](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows)。`start.cmd` 与 `uninstall.cmd` 默认调用 `pwsh.exe`（需在 PATH 中）；如果没有加入 PATH，请把这两个文件里的 `pwsh.exe` 改成完整路径。设置界面仍由系统自带的 Windows PowerShell 5.1 运行，不用另外安装。
 - **权限**：首次将引导脚本写入 `C:\wb.js` 需要管理员权限。
 
@@ -266,4 +254,105 @@ var PKG = 'C:/Nexus';
 
 - **`start.cmd` 提示找不到 `pwsh.exe`**：没有安装 PowerShell 7，或它不在 PATH 中。安装 PowerShell 7，或将 `start.cmd` / `uninstall.cmd` 中的 `pwsh.exe` 改为完整路径或 `powershell.exe`。
 - **`js/boot.log` 出现 `NO ANCHOR` 或 `/health` 无响应**：QQ 版本与注入锚点不匹配，或 QQ 是手动启动而未经过 `start.ps1` 挂起注入。请确认 QQ 版本为 `9.9.37-54395` 并通过 `start.cmd` 启动。
-- **私聊发送返回 `retcode 100`（`cannot [+6440 bytes at .content[1].resource.text]
+- **私聊发送返回 `retcode 100`（`cannot resolve ... to a uid`）**：QQNT 私聊按内部 `uid` 寻址，引擎会在 `uin-uid.json` 中从收到的消息动态学习 `QQ号 -> uid` 映射。让对方先给机器人发一条消息后再试即可。
+- **收消息正常，但发私聊 `retcode 100`，且不想更新 QQ**：先区分映射未学习、请求字段不对、以及内核发送回调不符合 `result === 0` 这三类。给维护本机的 AI 看的步骤见 [docs/AI_QQ_COMPAT_FIX.md](./docs/AI_QQ_COMPAT_FIX.md)。
+- **Linux 版收消息正常但发消息失败**：见 [docs/AI_LINUX_QQ_COMPAT_FIX.md](./docs/AI_LINUX_QQ_COMPAT_FIX.md)（Linux 版尚未实测）。
+- **Webhook 推送失败**：检查 `bridge\logs\bridge-YYYY-MM-DD.log`；失败消息会暂存在 `bridge\state\pending.json` 并按 `webhookRetryDelaysMs` 自动指数退避重试。
+- **Fish Audio 连通性检测超时**：中国大陆直连 `https://api.fish.audio` 可能不可达，可在 GUI 中配置可用的反向代理 `apiBase`，或在可直连网络环境的机器上使用 `voice-tools/voice/fish_voice.js` 合成。
+
+---
+
+## 配置说明
+
+### 根目录 `config.json`（引擎配置）
+
+| 字段 | 示例值 | 说明 |
+| :--- | :--- | :--- |
+| `port` | `3902` | 引擎本地回环 HTTP / WebSocket 监听端口 |
+| `qq_exe` | `C:\Program Files\Tencent\QQNT\QQ.exe` | 本机 QQNT 可执行文件路径 |
+| `qq_cwd` | `C:\Program Files\Tencent\QQNT` | QQNT 工作目录 |
+| `self_uin` | `10001` | 机器人 QQ 号（数字） |
+| `data_dir` | `C:\Users\<YourUsername>\Documents\Tencent Files\10001` | QQNT 数据目录（用于媒体缓存定位） |
+| `ws_token` | `""` | 留空时默认读取 `js\ws_token.txt` |
+
+### `bridge/config.json`（转发器核心配置）
+
+| 字段 | 示例值 | 说明 |
+| :--- | :--- | :--- |
+| `engineWsUrl` / `engineHttpUrl` | `ws://127.0.0.1:3902/` / `http://127.0.0.1:3902` | 本地引擎地址 |
+| `webhookUrl` | `""` | 接收推送消息的 HTTP/HTTPS Webhook 地址 |
+| `webhookAuthorization` | `""` | Webhook 请求的 `Authorization` 头（可选） |
+| `selfUin` | `"10001"` | 机器人 QQ 号（字符串，用于过滤自身消息） |
+| `ownerUin` | `10002` | 本人/管理员 QQ 号（额度保护开启时仅放行该账号私聊） |
+| `wsTokenFile` | `C:\Nexus\js\ws_token.txt` | WebSocket 令牌文件路径 |
+| `groupKeywords` | `["小助手"]` | 群聊触发关键词数组，留空 `[]` 表示关闭关键词触发 |
+| `groupFollowupWindowMs` | `60000` | 群聊触发后的跟进窗口（毫秒），`0` 表示关闭 |
+| `pause` | `{ "all": false, "groups": [], "privates": [], "mode": "both" }` | 全局或按群/私聊暂停转发（`both` / `push` / `send`） |
+| `groupSendLimits` | `{ "enabled": false, "perHour": 20, "perDay": 100, "perGroup": {} }` | 群聊发送频率限制 |
+| `stickerLibraryEnabled` | `false` | 是否启用本地表情库（默认关闭） |
+| `slangLearningEnabled` | `false` | 是否启用群黑话学习（默认关闭） |
+
+完整字段说明见 [bridge/README.md](./bridge/README.md) 与 [bridge/CODE_NOTES.md](./bridge/CODE_NOTES.md)。
+
+---
+
+## 界面预览
+
+以下为极简黑白浅色设置面板（`gui/bridge-gui.ps1`）五个页面的实际运行截图（图中为示例数据）：
+
+![状态总览](docs/screenshots/gui-status.png)
+*状态总览：实时展示桥进程 PID/内存、QQ 引擎连通性、额度保护与待重试队列，并提供启动/重启/停止桥进程操作。*
+
+![一键开关](docs/screenshots/gui-switch.png)
+*一键开关：一键启停额度保护、全局暂停与方向选择，以及表情库、黑话学习与每 7 天自动清理开关。*
+
+![群与触发规则](docs/screenshots/gui-rules.png)
+*群与触发规则：管理暂停群/私聊名单、群触发关键词、@全体推送与群聊跟进窗口规则。*
+
+![实时日志](docs/screenshots/gui-logs.png)
+*实时日志：按日期切换日志文件、支持关键词过滤与每 2 秒自动跟随，可一键用记事本打开。*
+
+![Fish Audio](docs/screenshots/gui-fish.png)
+*Fish Audio：使用 Windows DPAPI 加密保存 API Key，支持后台检测连通性与 API 额度、管理声线及本地试听。*
+
+---
+
+## 重新编译托盘程序
+
+仓库内的 `gui/bridge-tray.exe` 由 `gui/bridge-tray.cs` 直接编译。修改源码后可在 Windows 上使用 .NET Framework 自带的 `csc.exe` 重新编译：
+
+```bat
+cd gui
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /optimize+ /win32icon:bridge.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Management.dll /r:Microsoft.CSharp.dll /out:bridge-tray.exe bridge-tray.cs
+```
+
+---
+
+## Linux 版（实验性，未实测）
+
+> **未实测 / Untested**：Linux 版目前为**实验性原型**，仅在模拟 NapCat 与模拟 Webhook 下跑通了 64 项端到端自测，**尚未连接真实 Linux QQ / NapCat 实测**，欢迎在 [GitHub Issues](https://github.com/ydlxst/Nexus/issues) 反馈。
+
+`linux/` 目录是 Nexus 的 Linux 支持版原型：默认通过 NapCatQQ 提供的 OneBot v11 收发 QQ 消息，按与 Windows 版相同的 webhook 负载格式转发给上层，并提供本地发送接口、本地客户端事件口和只监听本机的网页设置面板。纯 Node.js，零 npm 依赖，需要 Node.js ≥ 22。
+
+- 使用说明：[linux/README.md](./linux/README.md)
+- 设计说明：[linux/DESIGN.md](./linux/DESIGN.md)
+- 收消息正常但发消息失败（如 `retcode: 100`、空 `{}`、发送超时、协议字段变化）的检测与修复：[docs/AI_LINUX_QQ_COMPAT_FIX.md](./docs/AI_LINUX_QQ_COMPAT_FIX.md)
+
+Windows 版的同类排障见 [docs/AI_QQ_COMPAT_FIX.md](./docs/AI_QQ_COMPAT_FIX.md)。
+
+---
+
+## 许可证与致谢
+
+- 本项目遵循 [MIT License](./LICENSE)，完整保留上游 [WhaleBridge](https://github.com/lon960/whalebridge) 的原始版权声明与许可全文。
+- 详细的文件来源划分、设计参考项目（[Tulpa](https://github.com/fumingyang2004/Tulpa)，MIT，仅借鉴思路未复制代码）以及上游致谢项目（[qq-bridge](https://github.com/Derpyu520/qq-bridge)、[SnowLuma](https://github.com/SnowLuma/SnowLuma)、[NapCat](https://github.com/NapNeko/NapCatQQ)）请参阅 [NOTICE.md](./NOTICE.md)。
+- 语音工具附带的 SILK 编解码程序来自 [silk-v3-decoder](https://github.com/kn007/silk-v3-decoder)（MIT），内含 Skype SILK SDK。
+
+---
+
+## 免责声明
+
+1. **项目性质**：本项目旨在作为本地消息桥接、进程通信与桌面自动化技术的学习与研究参考，与腾讯公司（Tencent）及 QQ 官方无任何关联、合作或背书关系。
+2. **账号与合规风险**：本项目涉及对桌面客户端进程的内存注入与内部接口调用，该方式可能不符合相关软件的用户服务协议，使用过程中存在账号被限制、冻结或封禁的风险。使用者应自行评估并承担全部风险与后果。
+3. **合法使用**：请勿将本项目用于任何违反适用法律法规、发送垃圾信息/骚扰消息、侵犯他人隐私或损害第三方合法权益的行为。因使用者不当使用本项目所产生的一切法律责任与损失均由使用者自行承担，项目作者及贡献者不承担任何直接或间接责任。
+4. **侵权与下架联系**：如本项目中的任何内容涉及侵犯您的合法权益或知识产权，请通过本仓库的 **GitHub Issues** 提交说明与相关凭证，核实后我们将尽快处理（包括但不限于修改或移除相关内容）。
